@@ -236,11 +236,13 @@ dialog.viewer::backdrop { background: rgba(5, 3, 1, .93); }
     <section>
       <h2>Where the dogs come from</h2>
       <ul>
-        <li><b><a href="https://openverse.org/" rel="noopener">Openverse</a></b>An index of openly licensed images from Flickr, museums and dozens of other archives.</li>
+        <li><b><a href="https://openverse.org/" rel="noopener">Openverse</a></b>An index of openly licensed images from Flickr, stock-photo sites, museums, libraries and dozens of other archives.</li>
         <li><b><a href="https://commons.wikimedia.org/" rel="noopener">Wikimedia Commons</a></b>The media library behind Wikipedia. Files list their upload date, camera data and categories.</li>
         <li><b><a href="https://www.inaturalist.org/" rel="noopener">iNaturalist</a></b>Sightings logged by people outdoors, each with a date and a place.</li>
-        <li><b><a href="https://dog.ceo/dog-api/" rel="noopener">Dog CEO</a></b>A breed photo collection built on the Stanford Dogs dataset from 2011.</li>
-        <li><b><a href="https://mastodon.social/tags/dogsofmastodon" rel="noopener">Mastodon</a></b>Public #dogsofmastodon posts. Recent posts cannot be dated back, so they show at Loose only.</li>
+        <li><b><a href="https://dog.ceo/dog-api/" rel="noopener">Dog CEO</a> and <a href="https://thedogapi.com/" rel="noopener">The Dog API</a></b>Two breed photo collections. Dog CEO is built on the Stanford Dogs dataset from 2011.</li>
+        <li><b><a href="https://www.loc.gov/photos/" rel="noopener">Library of Congress</a>, <a href="https://www.metmuseum.org/" rel="noopener">The Met</a>, <a href="https://www.clevelandart.org/" rel="noopener">Cleveland Museum of Art</a>, <a href="https://www.finna.fi/" rel="noopener">Finna</a></b>Historic photographs with dogs in them, from a library, two museums and Finland's joint archive catalogue.</li>
+        <li><b><a href="https://www.flickr.com/photos/tags/dog/" rel="noopener">Flickr</a></b>The newest public uploads tagged with dogs. A capture date read from the photo file counts as camera evidence.</li>
+        <li><b><a href="https://mastodon.social/tags/dogsofmastodon" rel="noopener">Mastodon</a> and <a href="https://bsky.app/" rel="noopener">Bluesky</a></b>Public dog posts. Recent posts cannot be dated back, so they show at Loose only.</li>
       </ul>
       <p style="margin-top:12px"><small>Every photo stays on its original site and links back to it with its credit and licence. Instagram, TikTok, Facebook, X, Reddit and Pinterest do not let outside pages read their photos, so they are left out.</small></p>
     </section>
@@ -356,11 +358,14 @@ const SOURCES = {
 
   openverse: {
     label: 'Openverse', searchable: true,
-    async load(round, query, n) {
-      const page = Math.floor(round / n) + 1;
+    async load(round, _query, n) {
+      // Flickr makes up most of Openverse. Every second request leaves it out, which brings the
+      // smaller archives to the top: stock-photo sites, museums, libraries and photo directories.
+      const turn = Math.floor(round / 2), query = QUERIES[turn % n], page = Math.floor(turn / n) + 1;
+      if (page > 12) return { items: [], raw: 0 };       // Openverse shows visitors the first 240 results of a search
       const base = { q: query, page: String(page), page_size: '20' };
       let d;
-      try { d = await getJSON('https://api.openverse.org/v1/images/?' + new URLSearchParams({ ...base, category: 'photograph', excluded_source: 'wikimedia' })); }
+      try { d = await getJSON('https://api.openverse.org/v1/images/?' + new URLSearchParams({ ...base, category: 'photograph', excluded_source: round % 2 ? 'wikimedia,inaturalist,flickr' : 'wikimedia,inaturalist' })); }
       catch (e) { if (e.status !== 400) throw e; d = await getJSON('https://api.openverse.org/v1/images/?' + new URLSearchParams(base)); }
       const rows = Array.isArray(d && d.results) ? d.results : [];
       const items = [];
@@ -389,6 +394,7 @@ const SOURCES = {
     label: 'Wikimedia Commons', searchable: true,
     async load(round, query, n) {
       const offset = Math.floor(round / n) * 20;
+      if (round % 3 === 2) query += ' incategory:"Quality images"';      // every third search: only pictures the Commons community rated for quality
       const params = new URLSearchParams({
         action: 'query', format: 'json', origin: '*',
         generator: 'search', gsrnamespace: '6', gsrlimit: '20', gsroffset: String(offset),
@@ -501,14 +507,233 @@ const SOURCES = {
     }
   },
 
-  mastodon: {
-    label: 'Mastodon', searchable: false,
+  loc: {
+    label: 'Library of Congress',
     async load() {
-      const params = new URLSearchParams({ only_media: 'true', limit: '20' });
-      if (state.cursor.mastodon) params.set('max_id', state.cursor.mastodon);
-      const d = await getJSON('https://mastodon.social/api/v1/timelines/tag/dogsofmastodon?' + params);
+      const page = state.cursor.loc || 1;
+      const params = new URLSearchParams({ q: 'dog', dates: '1880/1970', fo: 'json', at: 'results', c: '10', sp: String(page) });
+      const d = await getJSON('https://www.loc.gov/photos/?' + params);
+      const rows = Array.isArray(d && d.results) ? d.results : [];
+      state.cursor.loc = page + 1;
+      const items = [];
+      for (const r of rows) {
+        const list = v => (Array.isArray(v) ? v : v ? [v] : []).map(String);
+        // image_url lists the same picture in rising sizes; most entries end in "#h=…&w=…".
+        const sizes = list(r.image_url).map(raw => ({
+          url: safeUrl((raw.startsWith('//') ? 'https:' + raw : raw).split('#')[0]),
+          w: Number((/[#&]w=(\d+)/.exec(raw) || [])[1]) || 0
+        })).filter(s => s.url && /\.(jpe?g|png)$/i.test(s.url));
+        if (!sizes.length) continue;
+        const known = sizes.filter(s => s.w);
+        const fit = known.filter(s => s.w <= 1100).sort((a, b) => b.w - a.w)[0] || known.sort((a, b) => a.w - b.w)[0] || sizes[sizes.length - 1];
+        if (fit.w && fit.w < 300) continue;                // only a small preview is offered: too coarse to show
+        const subjects = list(r.subject), title = strip(list(r.title)[0] || '');
+        const text = [title, subjects.join(' '), list(r.description).join(' ')].join(' ');
+        if (/\b(cartoon|poster|drawing|lithograph|engraving|sketch|map)s?\b/i.test(title + ' ' + subjects.join(' '))) continue;   // photographs only
+        const who = list(r.contributor).slice(0, 1).map(n => titleCase(n.split(', ').reverse().join(' '))).join('');
+        const link = safeUrl(String(r.url || '').replace(/^\/\//, 'https://')) || safeUrl(String(r.id || '').replace(/^http:/, 'https:'));
+        const yr = Number((/\b(1[89]|20)\d{2}\b/.exec(String(r.date || '')) || [])[0]) || 0;
+        const it = base_item('loc', String(r.id || link || fit.url), {
+          thumb: fit.url, title, credit: who, page: link, via: 'Library of Congress', origin: 'Library of Congress',
+          tags: subjects, words: title, licence: 'Rights on the original page', licenceUrl: ''
+        });
+        const flagged = aiReason(text, subjects);
+        if (flagged) mark(it, 'ai', 'AI label', [flagged]);
+        else if (yr && yr < 2022) mark(it, 'strong', 'Dated ' + yr, ['The Library of Congress dates this picture to ' + yr + '.']);
+        else mark(it, 'weak', 'No date on record', ['The Library of Congress record gives no date for this picture.']);
+        items.push(it);
+      }
+      return { items, raw: rows.length };
+    }
+  },
+
+  met: {
+    label: 'The Met',
+    async load() {
+      // One search lists every matching photograph; the pictures are then asked for a few at a time.
+      if (!state.cursor.metIds) {
+        const d = await getJSON('https://collectionapi.metmuseum.org/public/collection/v1/search?hasImages=true&medium=Photographs&q=dog');
+        state.cursor.metIds = shuffle((Array.isArray(d && d.objectIDs) ? d.objectIDs : []).slice(0, 600));
+      }
+      const ids = state.cursor.metIds.splice(0, 8);
+      const got = await Promise.allSettled(ids.map(id => getJSON('https://collectionapi.metmuseum.org/public/collection/v1/objects/' + encodeURIComponent(id))));
+      const items = [];
+      for (const g of got) {
+        const o = g.status === 'fulfilled' && g.value;
+        const thumb = o && safeUrl(o.primaryImageSmall);
+        if (!thumb || o.isPublicDomain === false) continue;
+        const tags = (o.tags || []).map(t => t && t.term).filter(Boolean);
+        const yr = Number(o.objectEndDate) || Number((/\b1[5-9]\d{2}\b|\b20\d{2}\b/.exec(String(o.objectDate || '')) || [])[0]) || 0;
+        const it = base_item('met', o.objectID, {
+          thumb, title: o.title, credit: o.artistDisplayName, page: safeUrl(o.objectURL), via: 'The Met', origin: 'The Met',
+          tags, words: o.title, licence: 'Public domain', licenceUrl: ''
+        });
+        if (yr && yr < 2022) mark(it, 'strong', 'Dated ' + (o.objectDate || yr), ['The Metropolitan Museum of Art dates this photograph ' + (o.objectDate || yr) + '.', 'It is in the museum\'s photographs collection.']);
+        else mark(it, 'weak', 'No date on record', ['The museum record gives no date for this photograph.']);
+        items.push(it);
+      }
+      return { items, raw: ids.length };
+    }
+  },
+
+  cma: {
+    label: 'Cleveland Museum of Art',
+    async load() {
+      const skip = state.cursor.cma || 0;
+      const params = new URLSearchParams({ q: 'dog', type: 'Photograph', has_image: '1', cc0: '1', limit: '10', skip: String(skip) });
+      const d = await getJSON('https://openaccess-api.clevelandart.org/api/artworks/?' + params);
+      const rows = Array.isArray(d && d.data) ? d.data : [];
+      state.cursor.cma = skip + 10;
+      const items = [];
+      for (const r of rows) {
+        const web = r.images && r.images.web;
+        const thumb = web && safeUrl(web.url);
+        if (!thumb) continue;
+        const who = ((r.creators || [])[0] || {}).description || '';
+        const yr = Number(r.creation_date_latest) || Number((/\b1[5-9]\d{2}\b|\b20\d{2}\b/.exec(String(r.creation_date || '')) || [])[0]) || 0;
+        const it = base_item('cma', r.id, {
+          thumb, title: r.title, credit: String(who).replace(/\s*\(.*$/, ''), page: safeUrl(r.url), via: 'Cleveland Museum of Art', origin: 'Cleveland Museum of Art',
+          words: r.title, licence: 'CC0', licenceUrl: 'https://creativecommons.org/publicdomain/zero/1.0/'
+        });
+        if (yr && yr < 2022) mark(it, 'strong', 'Dated ' + (r.creation_date || yr), ['The Cleveland Museum of Art dates this photograph ' + (r.creation_date || yr) + '.']);
+        else mark(it, 'weak', 'No date on record', ['The museum record gives no date for this photograph.']);
+        items.push(it);
+      }
+      return { items, raw: rows.length };
+    }
+  },
+
+  finna: {
+    label: 'Finna (Finnish archives)',
+    async load() {
+      const page = state.cursor.finna || 1, word = page % 2 ? 'koira' : 'hund';     // "dog" in Finnish and Swedish
+      const ask = format => {
+        const params = new URLSearchParams({ lookfor: word, type: 'AllFields', limit: '12', page: String(Math.ceil(page / 2)), lng: 'en-gb' });
+        params.append('filter[]', 'format:"' + format + '"'); params.append('filter[]', 'online_boolean:"1"');
+        for (const f of ['id', 'title', 'images', 'year', 'nonPresenterAuthors', 'imageRights', 'buildings']) params.append('field[]', f);
+        return getJSON('https://api.finna.fi/v1/search?' + params);
+      };
+      let d = await ask('1/Image/Photo/');
+      if (page <= 2 && !(d && d.records && d.records.length)) d = await ask('0/Image/');
+      const rows = Array.isArray(d && d.records) ? d.records : [];
+      state.cursor.finna = page + 1;
+      const items = [];
+      for (const r of rows) {
+        const path = (r.images || [])[0];
+        const thumb = path && safeUrl(String(path).startsWith('http') ? path : 'https://api.finna.fi' + path);
+        if (!thumb) continue;
+        const yr = Number((/\b1[5-9]\d{2}\b|\b20\d{2}\b/.exec(String(r.year || '')) || [])[0]) || 0;
+        const rights = r.imageRights || {};
+        const it = base_item('finna', r.id, {
+          thumb, title: r.title, credit: ((r.nonPresenterAuthors || [])[0] || {}).name || '', page: 'https://www.finna.fi/Record/' + encodeURIComponent(r.id),
+          via: 'Finna', origin: 'Finna', words: r.title, licence: strip(rights.copyright) || 'Rights on the original page', licenceUrl: safeUrl(rights.link)
+        });
+        if (yr && yr < 2022) mark(it, 'strong', 'Dated ' + yr, ['A Finnish archive or museum dates this picture to ' + yr + '.']);
+        else mark(it, 'weak', 'No date on record', ['The archive record gives no date for this picture.']);
+        items.push(it);
+      }
+      return { items, raw: rows.length };
+    }
+  },
+
+  flickr: {
+    label: 'Flickr, newest',
+    async load(round) {
+      // Flickr's public feed: the twenty newest public uploads under a tag. It cannot be paged.
+      const tags = ['dog', 'puppy', 'dogs', 'hund', 'dogportrait', 'doglover'];
+      if (round >= tags.length * 2) return { items: [], raw: 0 };
+      const d = await jsonp('https://www.flickr.com/services/feeds/photos_public.gne?format=json&lang=en-us&tags=' + tags[round % tags.length], 'jsoncallback');
+      const rows = Array.isArray(d && d.items) ? d.items : [];
+      const items = [];
+      for (const r of rows) {
+        const small = safeUrl(r.media && r.media.m);
+        if (!small) continue;
+        const tagList = String(r.tags || '').split(/\s+/).filter(Boolean).slice(0, 40);
+        const who = (/\("?(.*?)"?\)\s*$/.exec(String(r.author || '')) || [])[1] || '';
+        const taken = Date.parse(r.date_taken), posted = Date.parse(r.published);
+        const it = base_item('flickr', r.link || small, {
+          thumb: small.replace(/_m\.(jpe?g|png)$/i, '_c.$1'), title: r.title, credit: who, page: safeUrl(r.link),
+          via: 'Flickr', origin: 'Flickr', tags: tagList, words: r.title, licence: 'Rights stay with the photographer', licenceUrl: ''
+        });
+        const flagged = aiReason([r.title, strip(r.description), tagList.join(' ')].join(' '), tagList);
+        if (flagged) mark(it, 'ai', 'AI label', [flagged]);
+        else if (taken && posted && posted - taken > 600000) mark(it, 'medium', 'Camera date ' + month(taken), ['Flickr read the capture date from the photo file: ' + month(taken) + '.', 'Uploaded ' + month(posted) + '. No AI tags or wording.']);
+        else mark(it, 'weak', 'No AI label', ['Uploaded to Flickr ' + (posted ? month(posted) : 'recently') + ' with no separate capture date.', 'No AI tags or wording. Nothing older confirms it.']);
+        items.push(it);
+      }
+      return { items, raw: rows.length };
+    }
+  },
+
+  thedogapi: {
+    label: 'The Dog API',
+    async load(round) {
+      if (round >= 12) return { items: [], raw: 0 };
+      const d = await getJSON('https://api.thedogapi.com/v1/images/search?limit=10&mime_types=jpg,png&size=med');
       const rows = Array.isArray(d) ? d : [];
-      if (rows.length) state.cursor.mastodon = rows[rows.length - 1].id;
+      const items = [];
+      for (const r of rows) {
+        const thumb = safeUrl(r.url);
+        if (!thumb) continue;
+        const breed = ((r.breeds || [])[0] || {}).name || '';
+        const it = base_item('thedogapi', r.id || thumb, {
+          thumb, title: breed || 'Dog photo', credit: 'The Dog API collection', page: 'https://thedogapi.com/', via: 'The Dog API', origin: 'The Dog API',
+          breed: breed.toLowerCase(), noCredit: true, licence: 'Not stated', licenceUrl: ''
+        });
+        mark(it, 'weak', 'No date on record', ['From The Dog API\'s picture collection. No date or camera data comes with it.']);
+        items.push(it);
+      }
+      return { items, raw: rows.length };
+    }
+  },
+
+  bluesky: {
+    label: 'Bluesky',
+    async load(round) {
+      const tags = ['#dogsofbluesky', '#dogs', '#puppy'], tag = tags[round % tags.length], slot = 'bsky:' + tag;
+      if (state.cursor[slot] === 'end') return { items: [], raw: 1 };
+      const params = new URLSearchParams({ q: tag, limit: '25', sort: 'latest' });
+      if (state.cursor[slot]) params.set('cursor', state.cursor[slot]);
+      const d = await getJSON('https://public.api.bsky.app/xrpc/app.bsky.feed.searchPosts?' + params);
+      const rows = Array.isArray(d && d.posts) ? d.posts : [];
+      state.cursor[slot] = (d && d.cursor) || 'end';
+      const items = [];
+      for (const p of rows) {
+        const author = p.author || {}, rec = p.record || {};
+        // Leave out anything labelled, and people who asked not to be shown to visitors who are not signed in.
+        if ((p.labels || []).length || (author.labels || []).length) continue;
+        const pic = p.embed && Array.isArray(p.embed.images) && p.embed.images[0];
+        const thumb = pic && (safeUrl(pic.thumb) || safeUrl(pic.fullsize));
+        if (!thumb || !author.handle) continue;
+        const tagList = (rec.facets || []).flatMap(f => (f.features || []).map(x => x.tag)).filter(Boolean);
+        const text = [rec.text || '', pic.alt || ''].join(' ');
+        const posted = Date.parse(rec.createdAt);
+        const it = base_item('bluesky', p.uri, {
+          thumb, title: clip(pic.alt || rec.text, 70) || 'Dog photo', credit: '@' + author.handle,
+          page: 'https://bsky.app/profile/' + encodeURIComponent(author.handle) + '/post/' + encodeURIComponent(String(p.uri || '').split('/').pop()),
+          via: 'Bluesky', origin: 'Bluesky', tags: tagList, licence: 'Rights stay with the poster', licenceUrl: ''
+        });
+        const flagged = aiReason(text, tagList);
+        if (flagged) mark(it, 'ai', 'AI label', [flagged]);
+        else if (posted && posted < CUTOFF) mark(it, 'strong', 'On record since ' + year(posted), ['Posted on Bluesky in ' + month(posted) + '.']);
+        else mark(it, 'weak', 'No AI label', ['Posted ' + (posted ? month(posted) : 'recently') + '. Social posts carry no camera data.', 'No AI hashtags or wording. Nothing older confirms it.']);
+        items.push(it);
+      }
+      return { items, raw: rows.length };
+    }
+  },
+
+  mastodon: {
+    label: 'Mastodon',
+    async load(round) {
+      // Four servers take turns. Each sees a different slice of the public dog posts.
+      const hosts = ['mastodon.social', 'mstdn.social', 'mastodon.online', 'mas.to'], host = hosts[round % hosts.length], slot = 'masto:' + host;
+      const params = new URLSearchParams({ only_media: 'true', limit: '20' });
+      for (const t of ['dog', 'dogs', 'puppy', 'hund']) params.append('any[]', t);
+      if (state.cursor[slot]) params.set('max_id', state.cursor[slot]);
+      const d = await getJSON('https://' + host + '/api/v1/timelines/tag/dogsofmastodon?' + params);
+      const rows = Array.isArray(d) ? d : [];
+      if (rows.length) state.cursor[slot] = rows[rows.length - 1].id;
       const items = [];
       for (const s of rows) {
         const acct = s.account || {};
@@ -520,7 +745,7 @@ const SOURCES = {
         const tags = (s.tags || []).map(t => t && t.name).filter(Boolean);
         const text = [strip(s.content), m.description || ''].join(' ');
         const posted = Date.parse(s.created_at);
-        const it = base_item('mastodon', s.id, {
+        const it = base_item('mastodon', s.uri || s.url || s.id, {      // the same post seen through two servers counts once
           thumb, title: clip(m.description || strip(s.content), 70) || 'Dog photo', credit: acct.acct ? '@' + acct.acct : '',
           page: safeUrl(s.url), via: 'Mastodon', origin: 'Mastodon', tags, licence: 'Rights stay with the poster', licenceUrl: ''
         });
@@ -530,10 +755,23 @@ const SOURCES = {
         else mark(it, 'weak', 'No AI label', ['Posted ' + (posted ? month(posted) : 'recently') + '. Social posts carry no camera data.', 'No AI hashtags or wording. Nothing older confirms it.']);
         items.push(it);
       }
-      return { items, raw: rows.length };
+      return { items, raw: rows.length || 1 };           // an empty turn on one server does not end the source
     }
   }
 };
+
+// Asks a service that answers by calling a function (the only way Flickr's feed can be read from a page).
+function jsonp(url, param) {
+  return new Promise((resolve, reject) => {
+    const name = '__dg_cb' + Math.random().toString(36).slice(2), s = document.createElement('script');
+    const done = (fn, v) => { clearTimeout(timer); delete window[name]; s.remove(); fn(v); };
+    const timer = setTimeout(() => done(reject, new Error('timed out')), 15000);
+    window[name] = data => done(resolve, data);
+    s.onerror = () => done(reject, new Error('blocked'));
+    s.src = url + '&' + param + '=' + name;
+    document.head.append(s);
+  });
+}
 
 // Words too common in dog photo titles to say anything about taste.
 const DULL = new Set(['dog', 'dogs', 'with', 'from', 'this', 'that', 'photo', 'image', 'file', 'jpeg', 'picture', 'canis', 'lupus', 'familiaris', 'and', 'the', 'img', 'dsc']);
@@ -754,10 +992,10 @@ function placeImage(img, crop) {
 
 const state = {
   level: 'balanced',
-  on: { openverse: true, commons: true, inat: true, dogceo: true, mastodon: true },
+  on: { openverse: true, commons: true, inat: true, dogceo: true, loc: true, met: true, cma: true, finna: true, flickr: true, thedogapi: true, bluesky: true, mastodon: true },
   items: [], seen: new Set(), ready: [], current: null, preparing: 0, leaving: false,
   round: 0, busy: false, stalled: false, dry: 0, token: 0, lastRound: 0, aside: 0, passedOver: 0,
-  status: {}, done: {}, empty: {}, cursor: {}, timer: 0
+  status: {}, done: {}, empty: {}, calls: {}, fails: {}, answered: false, cursor: {}, timer: 0
 };
 {
   const saved = store.get('settings', null);
@@ -797,10 +1035,10 @@ function paintPanel() {
     b.setAttribute('aria-pressed', String(state.on[id]));
     b.dataset.state = !state.on[id] ? 'idle' : (st.state || 'idle');
     const n = state.items.filter(it => it.src === id && passes(it) && !it.broken).length;
-    b.querySelector('.count').textContent = st.state === 'failed' ? 'unreachable' : n ? String(n) : '';
+    b.querySelector('.count').textContent = st.state === 'failed' ? 'no answer' : n ? String(n) : '';
     b.title = st.state === 'failed' ? SOURCES[id].label + ' did not answer (' + st.error + '). It will be tried again on the next fetch.' : '';
   });
-  $('source-hint').textContent = 'The number is how many photos each source has sent that meet the proof level.';
+  $('source-hint').textContent = 'The number is how many photos each source has sent that meet the proof level. Five sources are asked at a time. A source that fails three times in a row is left alone until you reopen the page.';
   $('finder').textContent = {
     off: 'Starting…',
     loading: 'Loading. Until it is ready, pictures are shown whole.',
@@ -942,40 +1180,56 @@ function fill(force) {
   paintStage();
 }
 
-async function runSource(id, round) {
-  const n = QUERIES.length, query = QUERIES[round % n];
+// Each round asks five sources, not all twelve. Sources not asked yet go first; after that,
+// sources whose pictures you like are asked more often.
+function pickSources(ids) {
+  const fresh = shuffle(ids.filter(id => !(id in state.calls))), rest = ids.filter(id => id in state.calls);
+  const out = fresh.slice(0, 5);
+  while (out.length < 5 && rest.length) {
+    const weights = rest.map(id => Math.exp(clamp(lean('src:' + id), -1.5, 1.5)));
+    let r = Math.random() * weights.reduce((a, b) => a + b, 0), i = 0;
+    while (i < rest.length - 1 && (r -= weights[i]) > 0) i++;
+    out.push(rest.splice(i, 1)[0]);
+  }
+  return out;
+}
+
+async function runSource(id) {
+  const round = state.calls[id] = (state.calls[id] || 0) + 1, n = QUERIES.length;
   state.status[id] = { state: 'loading' }; paintPanel();
   try {
-    const out = await SOURCES[id].load(round, query, n);
-    state.status[id] = { state: 'ok' };
+    const out = await SOURCES[id].load(round - 1, QUERIES[(round - 1) % n], n);
+    state.status[id] = { state: 'ok' }; state.fails[id] = 0; state.answered = true;
     state.empty[id] = out.raw ? 0 : (state.empty[id] || 0) + 1;
     if (state.empty[id] >= (SOURCES[id].searchable ? n : 1)) state.done[id] = true;
-    return out;
+    return { items: out.items, raw: out.raw, failed: false };
   } catch (e) {
+    state.fails[id] = (state.fails[id] || 0) + 1;
+    if (state.fails[id] >= 3) state.done[id] = true;      // three failures in a row: leave it alone for this visit
     state.status[id] = { state: 'failed', error: e && e.name === 'AbortError' ? 'timed out' : (e && e.message) || 'network error' };
-    return { items: [], raw: 0 };
+    return { items: [], raw: 0, failed: true };
   }
 }
 
 async function loadMore() {
   if (state.busy) return;
-  const ids = active();
+  const ids = pickSources(active());
   if (!ids.length) { paintStage(); return; }
   state.busy = true; state.lastRound = Date.now();
-  const token = state.token, round = state.round++;
+  const token = state.token;
   paintStage();
-  const results = await Promise.all(ids.map(id => runSource(id, round)));
+  const results = await Promise.all(ids.map(id => runSource(id)));
   state.busy = false;
   if (token !== state.token) { fill(); return; }        // filters changed while this was in flight
 
   const fresh = [];
-  let raw = 0;
-  for (const r of results) { raw += r.raw; for (const it of r.items) if (!state.seen.has(it.key) && !state.seen.has(it.thumb)) { state.seen.add(it.key); state.seen.add(it.thumb); fresh.push(it); } }
+  for (const r of results) for (const it of r.items) if (!state.seen.has(it.key) && !state.seen.has(it.thumb)) { state.seen.add(it.key); state.seen.add(it.thumb); fresh.push(it); }
   shuffle(fresh);
   state.items.push(...fresh);
   const useful = fresh.filter(wanted).length;
   state.dry = useful ? 0 : state.dry + 1;
-  if (!raw || state.dry >= 3) state.stalled = true;     // nothing usable is arriving: stop asking until told to
+  // Stop asking when nothing has ever answered, or when several rounds in a row bring nothing usable.
+  if ((results.every(r => r.failed) && !state.answered) || state.dry >= 5) state.stalled = true;
   paintPanel(); fill();
 }
 

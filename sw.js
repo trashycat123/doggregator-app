@@ -1,6 +1,6 @@
 // Doggregator service worker: keeps the page itself on the phone so it opens without a
 // connection and starts fast. Photos and searches always come fresh from the network.
-const SHELL = 'doggregator-shell-v1';
+const SHELL = 'doggregator-shell-v2';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', event => {
