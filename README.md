@@ -6,6 +6,10 @@ One real dog photo at a time. Swipe right to like, left to dislike.
 
 Open the live site:
 
+https://doggregator.com/
+
+The GitHub Pages address also works:
+
 https://trashycat123.github.io/doggregator-app/
 
 ## Phone app (iPhone and Android)
