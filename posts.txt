@@ -1,0 +1,4 @@
+# Posts shown to everyone who uses this copy of Doggregator.
+# One link per line: a single public post on Instagram, Facebook, Threads, X, TikTok or YouTube.
+# In the app, "Add a post" > "Copy the list" gives you lines ready to paste here.
+# Lines starting with # are ignored.

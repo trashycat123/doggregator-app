@@ -1,7 +1,7 @@
 {
   "name": "Doggregator",
   "short_name": "Doggregator",
-  "description": "One real dog photo at a time. Swipe right to like, left to dislike.",
+  "description": "One dog at a time: real photos, posts people liked, and a dog of the day.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -25,5 +25,14 @@
       "type": "image/png",
       "purpose": "maskable"
     }
-  ]
+  ],
+  "share_target": {
+    "action": "./",
+    "method": "GET",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
+  }
 }

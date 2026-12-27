@@ -121,6 +121,7 @@ button, summary { font: inherit; color: inherit; touch-action: manipulation; }
 .pill[data-tier="strong"] { color: var(--strong); }
 .pill[data-tier="medium"] { color: var(--medium); }
 .pill[data-tier="weak"] { color: var(--weak); }
+.pill[data-tier="liked"] { color: #f0a3b4; }
 
 /* Under the photo: a small grey tile to report "not a dog", and a wide emerald tile for MORE.
    The wide one takes nine tenths of the row. */
@@ -203,6 +204,11 @@ dialog.viewer::backdrop { background: rgba(5, 3, 1, .93); }
 
 /* Under the picture: one credit line, then More Information and Share */
 .meta { grid-template-rows: 1.5em 44px; gap: 6px; }
+.chip.daily { width: 100%; padding: 9px 16px; background: var(--panel); color: var(--gold-light); box-shadow: inset 0 0 0 2px var(--gold); font: 400 1.15rem/1.3 var(--display); letter-spacing: .01em; }
+.chip.daily .star { color: var(--gold); }
+.chip.daily .count { margin-left: auto; font: 600 .95rem/1 var(--body); opacity: 1; color: var(--ink); }
+.chip.daily:hover { filter: brightness(1.15); }
+.meta .where .day { color: var(--gold-light); font-weight: 600; }
 .under { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; min-width: 0; }
 .under .chip { justify-content: center; height: 44px; min-height: 0; padding: 0 10px; white-space: nowrap; overflow: hidden; }
 .under .chip svg { width: 16px; height: 16px; flex: none; }
@@ -223,6 +229,23 @@ dialog.small { width: min(560px, calc(100vw - 24px)); }
 .share-row .chip .dot { width: 10px; height: 10px; }
 #share-how, #share-note { margin: 10px 0 0; max-width: none; font-size: .86rem; color: var(--muted); }
 #share-note { color: var(--ink); min-height: 1.4em; }
+
+/* Posts shown in another network's own frame */
+.shot.post { cursor: default; background: #0b0805; }
+.shot.post iframe { position: absolute; left: 50%; top: 50%; border: 0; background: #fff; transform-origin: center center; }
+.shot.post .grow { position: absolute; right: 8px; bottom: 8px; z-index: 2; min-height: 0; padding: 5px 10px; font-size: .82rem; opacity: .92; }
+.ask { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 10px; padding: 18px; text-align: center; color: var(--muted); font-size: .92rem; }
+.ask p { margin: 0; max-width: 34ch; }
+.ask .ask-title { color: var(--ink); font: 400 1.3rem/1.2 var(--display); }
+.post-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin: 12px 0 6px; }
+.post-form input { min-width: 0; padding: 9px 10px; background: var(--panel); color: var(--ink); border: 2px solid var(--grout); box-shadow: inset 0 0 0 1px var(--gold-deep); border-radius: 2px; font: inherit; }
+#posts h3 { font: 400 1.15rem/1.2 var(--display); margin: 18px 0 6px; color: var(--gold-light); }
+#posts .sheet-body > p { max-width: none; }
+#post-note { color: var(--ink); min-height: 1.4em; }
+.post-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 4px 12px; align-items: baseline; padding: 5px 0; border-bottom: 1px solid var(--grout); font-size: .9rem; }
+.post-row a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.post-view-body { padding: 0; background: #0b0805; }
+.post-view-body iframe { display: block; width: 100%; height: min(78dvh, 760px); border: 0; background: #fff; }
 </style>
 </head>
 <body>
@@ -247,8 +270,10 @@ dialog.small { width: min(560px, calc(100vw - 24px)); }
     </div>
   </main>
 
+  <button class="chip daily" id="open-daily" type="button"></button>
   <button class="chip heart" id="open-liked" type="button"></button>
   <button class="chip reports" id="open-notdog" type="button"></button>
+  <button class="chip reports" id="open-posts" type="button"></button>
 
   <details class="panel" id="panel">
     <summary>Filters, sources and counts</summary>
@@ -305,6 +330,10 @@ dialog.small { width: min(560px, calc(100vw - 24px)); }
     <section>
       <h2>How it learns from you</h2>
       <p>Every vote is recorded against what is known about the picture: its tags, breed, photographer, where it came from, and whether it is a close-up or a wide shot. Pictures that share traits with your likes are drawn more often. Pictures that share traits with your dislikes are drawn less often. A disliked picture never comes back.</p>
+      <p>Instagram, Facebook, Threads, X, TikTok and YouTube do not let a page look for dog posts, so their posts come in by link. Press "Add a post" and paste the link of a public post: it is shown in that network's own frame. On an Android phone with the app installed, the Share menu of those apps can send a post straight to Doggregator. A frame appears only after you allow that network, because showing it connects your device to that network; nothing inside a frame can be checked. Whoever runs this copy can show posts to everyone by listing their links in a file called posts.txt next to the page.</p>
+      <p>Pictures that people post on Bluesky, Mastodon, Pixelfed, Lemmy and Misskey arrive with the number of people who liked or shared them. From 5 likes a post counts as "liked by people" and shows at the Balanced level, and the better a post is liked compared with others from the same network, the more often it comes up. Drawings, adverts, appeals for money and posts about lost or dead dogs are left out. Nothing proves that a social post is a real photo: it has only passed the check for AI labels. Choose Strict to see none of them.</p>
+      <p>The dog of the day is one picture that is the same for everyone. It is chosen by date from the photographs of dogs that the Wikimedia Commons community has rated as Quality images, and the day changes at midnight UTC. It comes first on your first visit of the day, and the Dog of the day button brings it back.</p>
+      <p>To start quickly, the page writes down the next few pictures in its queue and puts them straight back on your next visit, before any source has answered.</p>
       <p>Share sends a short message with a link and the photo credit to WhatsApp, Telegram, Signal, email or any other app. When this page is on the web, the link opens that dog in Doggregator for pictures kept in the fixed archives, and the original page for everything else. Nothing is uploaded: the link itself carries the picture's address and caption.</p>
       <p>No picture is shown twice. The page remembers every picture it has shown, and it also recognises a copy of one that arrives from another site or at another size.</p>
       <p>The grey flag button reports a picture that does not show a dog. The report goes into the "Not a dog" pool, where it can be confirmed or contradicted, and similar pictures are shown to you less often. Swiping left only passes on a picture; it does not report it.</p>
@@ -343,6 +372,34 @@ dialog.small { width: min(560px, calc(100vw - 24px)); }
     <button class="chip" id="close-liked" type="button">Close</button>
   </div>
   <div class="sheet-body" id="liked-body"></div>
+</dialog>
+
+<dialog id="posts" class="small" aria-labelledby="posts-title">
+  <div class="sheet-head">
+    <h2 id="posts-title">Add a post</h2>
+    <button class="chip" id="close-posts" type="button">Close</button>
+  </div>
+  <div class="sheet-body">
+    <p>Paste the link of a public dog post on Instagram, Facebook, Threads, X, TikTok or YouTube. Doggregator shows it in that network's own frame.</p>
+    <form id="post-form" class="post-form">
+      <input id="post-url" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://www.instagram.com/p/…" aria-label="Link of the post">
+      <button class="chip" type="submit">Add</button>
+    </form>
+    <p id="post-note" role="status"></p>
+    <h3>Your posts</h3>
+    <div id="post-list"></div>
+    <p><button class="chip" id="post-copy" type="button">Copy the list</button></p>
+    <h3>Networks whose posts show without asking</h3>
+    <div id="post-allowed" class="row"></div>
+  </div>
+</dialog>
+
+<dialog id="post-view" class="small" aria-label="The post, larger">
+  <div class="sheet-head">
+    <h2>Post</h2>
+    <button class="chip" id="close-post-view" type="button">Close</button>
+  </div>
+  <div class="post-view-body" id="post-view-body"></div>
 </dialog>
 
 <dialog id="facts" class="small" aria-labelledby="facts-title">
@@ -389,17 +446,18 @@ const QUERIES = ['happy dog', 'puppy', 'funny dog', 'dog portrait', 'dog cuddle'
 
 const LEVELS = {
   strict:   { label: 'Strict',   min: 3, hint: 'Only photos on record before 2022, before lifelike AI images existed.' },
-  balanced: { label: 'Balanced', min: 2, hint: 'Adds newer photos that carry camera data or were logged as a sighting.' },
-  loose:    { label: 'Loose',    min: 1, hint: 'Adds newer photos with no AI label, which is where nearly all social media posts fall. Nothing proves these are real.' }
+  balanced: { label: 'Balanced', min: 1.5, hint: 'Adds newer photos that carry camera data or were logged as a sighting, and social posts that at least 5 people liked and that carry no AI label.' },
+  loose:    { label: 'Loose',    min: 1, hint: 'Adds everything else that carries no AI label, including social posts nobody has liked yet. Nothing proves these are real.' }
 };
 
-const RANK = { strong: 3, medium: 2, weak: 1, ai: 0 };
-const TIER_NAME = { strong: 'On record before 2022', medium: 'Camera or field evidence', weak: 'No AI label, unproven' };
+const RANK = { strong: 3, medium: 2, liked: 1.5, weak: 1, ai: 0 };
+const TIER_NAME = { strong: 'On record before 2022', medium: 'Camera or field evidence', liked: 'Liked by people, no AI label, unproven', weak: 'No AI label, unproven' };
 
 const ICON = {
   strong: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 1.500 13.500 3.500v4.200c0 3.200-2.300 5.600-5.500 6.800-3.200-1.200-5.500-3.600-5.500-6.800V3.500Z"/><path d="m5.600 8 1.700 1.700 3.200-3.400"/></svg>',
   medium: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5.500h2.500l1.200-2h4.600l1.200 2H14v7.500H2Z"/><circle cx="8" cy="9" r="2.200"/></svg>',
   weak:   '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6.200"/><path d="M6.300 6.300a1.800 1.800 0 1 1 2.600 1.600c-.6.300-.9.700-.9 1.300"/><path d="M8 11.600v.1"/></svg>',
+  liked:  '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 20.500s-7.500-4.600-7.500-10.200A4.300 4.300 0 0 1 12 7.600a4.300 4.300 0 0 1 7.500 2.700c0 5.600-7.500 10.200-7.500 10.200z"/></svg>',
   heart:  '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 20.500s-7.500-4.600-7.500-10.100A4.300 4.300 0 0 1 12 7.700a4.300 4.300 0 0 1 7.500 2.700c0 5.500-7.500 10.100-7.500 10.100Z"/></svg>'
 };
 
@@ -412,7 +470,7 @@ const AI_TEXT = new RegExp([
   '\\bmidjourney\\b', '\\bstable[\\s-]?diffusion\\b', '\\bsdxl\\b',
   '\\bdall[-·.]e\\b', '\\bdall[\\s-]?e[\\s-]?[23]\\b',
   '\\btext[\\s-]to[\\s-]image\\b', '\\bdeepfake', '\\bsynthetic\\s+(?:image|photo|media)',
-  '\\bchatgpt\\b', '\\bimage\\s+generator\\b', '\\bdiffusion\\s+model', 'pd-algorithm'
+  '\\bchatgpt\\b', '\\bimage\\s+generator\\b', '\\bdiffusion\\s+model', 'pd-algorithm', '\\[\\s*a\\.?i\\.?\\s*\\]', '\\(\\s*a\\.?i\\.?\\s*\\)'
 ].join('|'), 'i');
 
 const AI_TAGS = new Set(['ai', 'aiart', 'aiartwork', 'aiartist', 'aiartcommunity', 'aigenerated', 'aigeneratedart',
@@ -501,7 +559,7 @@ const SOURCES = {
 
   commons: {
     label: 'Wikimedia Commons', searchable: true,
-    async load(round, query, n) {
+    async load(round, query, n, only) {
       const offset = Math.floor(round / n) * 20;
       if (round % 3 === 2) query += ' incategory:"Quality images"';      // every third search: only pictures the Commons community rated for quality
       const params = new URLSearchParams({
@@ -512,6 +570,7 @@ const SOURCES = {
         iiprop: 'url|extmetadata|commonmetadata|timestamp|user|size', iiurlwidth: '960',
         iiextmetadatafilter: 'DateTimeOriginal|LicenseShortName|LicenseUrl|Artist|ImageDescription'
       });
+      if (only) { for (const k of ['generator', 'gsrnamespace', 'gsrlimit', 'gsroffset', 'gsrsearch']) params.delete(k); params.set('pageids', String(only)); }
       const d = await getJSON('https://commons.wikimedia.org/w/api.php?' + params);
       const pages = Object.values((d && d.query && d.query.pages) || {}).sort((a, b) => (a.index || 0) - (b.index || 0));
       const items = [];
@@ -808,175 +867,22 @@ const SOURCES = {
 
   bluesky: {
     label: 'Bluesky',
-    async load(round) {
-      // Two hashtags per turn, fifty posts each, each hashtag keeping its own place.
-      const tags = ['#dogsofbluesky', '#dogs', '#puppy', '#dog', '#dogsky', '#doglife', '#corgi', '#goldenretriever', '#labrador', '#shiba', '#dachshund', '#poodle', '#rescuedog', '#puppies'];
-      const open = tags.filter(t => state.cursor['bsky:' + t] !== 'end');
-      if (!open.length) return { items: [], raw: 0 };
-      const turn = [open[(round * 2) % open.length], open[(round * 2 + 1) % open.length]].filter((t, i, a) => a.indexOf(t) === i);
-      const pages = await pooled(turn.map(tag => {
-        const params = new URLSearchParams({ q: tag, limit: '50', sort: 'latest' });
-        if (state.cursor['bsky:' + tag]) params.set('cursor', state.cursor['bsky:' + tag]);
-        return getJSON('https://public.api.bsky.app/xrpc/app.bsky.feed.searchPosts?' + params).then(d => { state.cursor['bsky:' + tag] = (d && d.cursor) || 'end'; return d; });
-      }));
-      const rows = pages.flatMap(d => (Array.isArray(d && d.posts) ? d.posts : []));
-      const items = [];
-      for (const p of rows) {
-        const author = p.author || {}, rec = p.record || {};
-        // Leave out anything labelled, and people who asked not to be shown to visitors who are not signed in.
-        if ((p.labels || []).length || (author.labels || []).length) continue;
-        const pic = p.embed && Array.isArray(p.embed.images) && p.embed.images[0];
-        const thumb = pic && (safeUrl(pic.thumb) || safeUrl(pic.fullsize));
-        if (!thumb || !author.handle) continue;
-        const tagList = (rec.facets || []).flatMap(f => (f.features || []).map(x => x.tag)).filter(Boolean);
-        const text = [rec.text || '', pic.alt || ''].join(' ');
-        const posted = Date.parse(rec.createdAt);
-        const it = base_item('bluesky', p.uri, {
-          thumb, title: clip(pic.alt || rec.text, 70) || 'Dog photo', credit: '@' + author.handle,
-          page: 'https://bsky.app/profile/' + encodeURIComponent(author.handle) + '/post/' + encodeURIComponent(String(p.uri || '').split('/').pop()),
-          via: 'Bluesky', origin: 'Bluesky', tags: tagList, licence: 'Rights stay with the poster', licenceUrl: ''
-        });
-        if (posted) it.date = 'Posted ' + day(posted) + '. Date taken not stated.';
-        moreFacts(it, text);
-        const flagged = aiReason(text, tagList);
-        if (flagged) mark(it, 'ai', 'AI label', [flagged]);
-        else if (posted && posted < CUTOFF) mark(it, 'strong', 'On record since ' + year(posted), ['Posted on Bluesky in ' + month(posted) + '.']);
-        else mark(it, 'weak', 'No AI label', ['Posted ' + (posted ? month(posted) : 'recently') + '. Social posts carry no camera data.', 'No AI hashtags or wording. Nothing older confirms it.']);
-        items.push(it);
-      }
-      return { items, raw: rows.length || 1 };
-    }
+    load: null                                   // written further down, under "The people's pictures"
   },
 
   mastodon: {
     label: 'Mastodon',
-    async load(round) {
-      // Ten servers, two per turn, and five groups of hashtags. Each server sees a different
-      // slice of the public dog posts. A server that fails is dropped; the others carry on.
-      const hosts = ['mastodon.social', 'mstdn.social', 'mastodon.online', 'mas.to', 'mastodon.world', 'troet.cafe', 'mstdn.ca', 'aus.social', 'toot.community', 'c.im'];
-      const groups = [['dogsofmastodon', 'dog', 'dogs', 'puppy'], ['dogstodon', 'mastodogs', 'hund', 'dogsoffediverse'], ['puppies', 'doglife', 'dogphotography', 'rescuedog'],
-        ['corgi', 'labrador', 'goldenretriever', 'dachshund'], ['shiba', 'poodle', 'husky', 'beagle']];
-      const dead = state.cursor.mastoDead || (state.cursor.mastoDead = {});
-      const alive = hosts.filter(h => !dead[h]);
-      if (!alive.length) throw new Error('no server answered');
-      const turn = [alive[(round * 2) % alive.length], alive[(round * 2 + 1) % alive.length]].filter((h, i, a) => a.indexOf(h) === i);
-      const group = groups[Math.floor(round * 2 / hosts.length) % groups.length];
-      const pages = await pooled(turn.map(host => {
-        const slot = 'masto:' + host + '|' + group[0];
-        const params = new URLSearchParams({ only_media: 'true', limit: '40' });
-        for (const t of group.slice(1)) params.append('any[]', t);
-        if (state.cursor[slot]) params.set('max_id', state.cursor[slot]);
-        return getJSON('https://' + host + '/api/v1/timelines/tag/' + group[0] + '?' + params)
-          .then(d => { const rows = Array.isArray(d) ? d : []; if (rows.length) state.cursor[slot] = rows[rows.length - 1].id; return rows; }, e => { dead[host] = true; throw e; });
-      }));
-      const rows = pages.flat();
-      const items = [];
-      for (const s of rows) {
-        const acct = s.account || {};
-        // Leave out sensitive posts, bots, and people who asked not to be indexed.
-        if (s.sensitive || acct.bot || acct.noindex === true || acct.discoverable === false) continue;
-        const m = (s.media_attachments || []).find(a => a && a.type === 'image');
-        const thumb = m && (safeUrl(m.preview_url) || safeUrl(m.url));
-        if (!thumb) continue;
-        const tags = (s.tags || []).map(t => t && t.name).filter(Boolean);
-        const text = [strip(s.content), m.description || ''].join(' ');
-        const posted = Date.parse(s.created_at);
-        const it = base_item('mastodon', s.uri || s.url || s.id, {      // the same post seen through two servers counts once
-          thumb, title: clip(m.description || strip(s.content), 70) || 'Dog photo', credit: acct.acct ? '@' + acct.acct : '',
-          page: safeUrl(s.url), via: 'Mastodon', origin: 'Mastodon', tags, licence: 'Rights stay with the poster', licenceUrl: ''
-        });
-        if (posted) it.date = 'Posted ' + day(posted) + '. Date taken not stated.';
-        moreFacts(it, text);
-        const flagged = aiReason(text, tags);
-        if (flagged) mark(it, 'ai', 'AI label', [flagged]);
-        else if (posted && posted < CUTOFF) mark(it, 'strong', 'On record since ' + year(posted), ['Posted on Mastodon in ' + month(posted) + '.']);
-        else mark(it, 'weak', 'No AI label', ['Posted ' + (posted ? month(posted) : 'recently') + '. Social posts carry no camera data.', 'No AI hashtags or wording. Nothing older confirms it.']);
-        items.push(it);
-      }
-      return { items, raw: rows.length || 1 };           // an empty turn on two servers does not end the source
-    }
+    load: null                                   // written further down, under "The people's pictures"
   },
 
   lemmy: {
     label: 'Lemmy',
-    async load(round) {
-      // Lemmy is a network of forums. The first turn looks up its dog forums; later turns read their picture posts.
-      const host = 'https://lemmy.world';
-      if (!state.cursor.lemmy) {
-        const d = await getJSON(host + '/api/v3/search?' + new URLSearchParams({ q: 'dog', type_: 'Communities', sort: 'TopAll', listing_type: 'All', limit: '40' }));
-        state.cursor.lemmy = (Array.isArray(d && d.communities) ? d.communities : []).filter(c => {
-          const m = c.community || {}, name = (m.name || '') + ' ' + (m.title || '');
-          return m.id && !m.nsfw && !m.removed && !m.deleted && ((c.counts || {}).posts || 0) >= 15 &&
-            /dog|pupp|hound|corgi|retriever|shiba|poodle|husky/i.test(name) && !/hot\s*dog|doge|underdog|watchdog|dogma/i.test(name);
-        }).sort((a, b) => b.counts.posts - a.counts.posts).slice(0, 10).map(c => ({ id: c.community.id, title: c.community.title || c.community.name, page: 1, done: false }));
-      }
-      const open = state.cursor.lemmy.filter(c => !c.done);
-      if (!open.length) return { items: [], raw: 0 };
-      const forum = open[round % open.length];
-      const d = await getJSON(host + '/api/v3/post/list?' + new URLSearchParams({ community_id: String(forum.id), sort: 'TopAll', limit: '40', page: String(forum.page) }));
-      const rows = Array.isArray(d && d.posts) ? d.posts : [];
-      forum.page++; if (!rows.length) forum.done = true;
-      const items = [];
-      for (const r of rows) {
-        const p = r.post || {}, who = r.creator || {};
-        const isImage = /^image\//.test(p.url_content_type || '') || /\.(jpe?g|png|webp)(\?|$)/i.test(p.url || '');
-        const thumb = isImage && safeUrl(p.url);
-        if (!thumb || p.nsfw || (r.community || {}).nsfw || who.bot_account || p.removed || p.deleted) continue;
-        const text = [p.name || '', p.body || ''].join(' ');
-        const posted = Date.parse(p.published);
-        const it = base_item('lemmy', p.ap_id || p.id, {
-          thumb, title: p.name, credit: who.name ? '@' + who.name : '', page: safeUrl(p.ap_id),
-          via: 'Lemmy', origin: 'Lemmy', tags: [forum.title], words: p.name, licence: 'Rights stay with the poster', licenceUrl: ''
-        });
-        if (posted) it.date = 'Posted ' + day(posted) + '. Date taken not stated.';
-        moreFacts(it, text);
-        const flagged = aiReason(text, []);
-        if (flagged) mark(it, 'ai', 'AI label', [flagged]);
-        else if (posted && posted < CUTOFF) mark(it, 'strong', 'On record since ' + year(posted), ['Posted on Lemmy in ' + month(posted) + '.']);
-        else mark(it, 'weak', 'No AI label', ['Posted ' + (posted ? month(posted) : 'recently') + '. Forum posts carry no camera data.', 'No AI wording. Nothing older confirms it.']);
-        items.push(it);
-      }
-      return { items, raw: rows.length || 1 };
-    }
+    load: null                                   // written further down, under "The people's pictures"
   },
 
   misskey: {
     label: 'Misskey',
-    async load(round) {
-      // Misskey is a social network popular in Japan, so some of the hashtags are Japanese words for dog.
-      const tags = ['dog', '犬', '柴犬', 'いぬ', 'わんこ', 'dogs', '愛犬'];
-      const open = tags.filter(t => state.cursor['mk:' + t] !== 'end');
-      if (!open.length) return { items: [], raw: 0 };
-      const tag = open[round % open.length], slot = 'mk:' + tag;
-      const body = { tag, limit: 40, withFiles: true };
-      if (state.cursor[slot]) body.untilId = state.cursor[slot];
-      const d = await postJSON('https://misskey.io/api/notes/search-by-tag', body);
-      const rows = Array.isArray(d) ? d : [];
-      state.cursor[slot] = rows.length ? rows[rows.length - 1].id : 'end';
-      const items = [];
-      for (const n of rows) {
-        const user = n.user || {};
-        const f = (n.files || []).find(x => x && /^image\//.test(x.type || '') && !x.isSensitive);
-        const thumb = f && (safeUrl(f.thumbnailUrl) || safeUrl(f.url));
-        if (!thumb || n.cw || user.isBot || (n.visibility && n.visibility !== 'public')) continue;
-        const tagList = (n.tags || []).filter(t => typeof t === 'string');
-        const text = [n.text || '', f.comment || ''].join(' ');
-        const posted = Date.parse(n.createdAt);
-        const it = base_item('misskey', n.uri || n.id, {
-          thumb, title: clip(f.comment || n.text, 70) || 'Dog photo', credit: user.username ? '@' + user.username + (user.host ? '@' + user.host : '') : '',
-          page: safeUrl(n.uri) || 'https://misskey.io/notes/' + encodeURIComponent(n.id), via: 'Misskey', origin: 'Misskey', tags: tagList,
-          licence: 'Rights stay with the poster', licenceUrl: ''
-        });
-        if (posted) it.date = 'Posted ' + day(posted) + '. Date taken not stated.';
-        moreFacts(it, text);
-        const flagged = aiReason(text, tagList);
-        if (flagged) mark(it, 'ai', 'AI label', [flagged]);
-        else if (posted && posted < CUTOFF) mark(it, 'strong', 'On record since ' + year(posted), ['Posted on Misskey in ' + month(posted) + '.']);
-        else mark(it, 'weak', 'No AI label', ['Posted ' + (posted ? month(posted) : 'recently') + '. Social posts carry no camera data.', 'No AI hashtags or wording. Nothing older confirms it.']);
-        items.push(it);
-      }
-      return { items, raw: rows.length || 1 };
-    }
+    load: null                                   // written further down, under "The people's pictures"
   }
 };
 
@@ -1088,8 +994,25 @@ function score(it) {
 // Draw one candidate. A score of +1 makes a picture about 2.7 times as likely as a neutral one.
 // One draw in eight ignores the scores, so the queue keeps some variety and can keep learning.
 function draw(pool) {
+  const posts = pool.filter(it => it.kind === 'post');
+  if (posts.length && state.sincePost + state.ready.length >= 5 && !state.ready.some(it => it.kind === 'post')) return posts[Math.floor(Math.random() * posts.length)];
   if (Math.random() < 0.125) return pool[Math.floor(Math.random() * pool.length)];
-  const weights = pool.map(it => Math.exp(score(it)));
+  // Your taste decides most. On top of it, a social post gets a lift for how well it is liked
+  // compared with the other waiting posts from the same network (a like on Mastodon and a like on
+  // Bluesky are not the same size), and pictures from archives, which have no likes, get the
+  // middle lift. Each source's weight is then divided by the square root of how many pictures it
+  // has waiting, so that one large network does not crowd out everything else.
+  const likes = {};
+  for (const it of pool) (likes[it.src] = likes[it.src] || []).push(it.likes || 0);
+  for (const k in likes) likes[k].sort((a, b) => a - b);
+  const lift = it => {
+    if (!isSocial(it)) return 0.6;
+    const a = likes[it.src], v = it.likes || 0;
+    let lo = 0, hi = a.length;
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (a[mid] <= v) lo = mid + 1; else hi = mid; }
+    return 1.2 * lo / a.length;
+  };
+  const weights = pool.map(it => Math.exp(score(it) + lift(it)) / Math.sqrt(likes[it.src].length));
   let r = Math.random() * weights.reduce((a, b) => a + b, 0);
   for (let i = 0; i < pool.length; i++) { r -= weights[i]; if (r <= 0) return pool[i]; }
   return pool[pool.length - 1];
@@ -1237,7 +1160,7 @@ const state = {
   level: 'balanced',
   on: { openverse: true, commons: true, inat: true, dogceo: true, loc: true, met: true, cma: true, finna: true, flickr: true, thedogapi: true, bluesky: true, mastodon: true, lemmy: true, misskey: true },
   items: [], seen: new Set(), ready: [], current: null, preparing: 0, leaving: false,
-  round: 0, busy: false, stalled: false, dry: 0, token: 0, lastRound: 0, aside: 0, passedOver: 0, copies: 0, poolHidden: 0, shownBy: {},
+  round: 0, busy: false, stalled: false, dry: 0, token: 0, lastRound: 0, aside: 0, passedOver: 0, copies: 0, poolHidden: 0, shownBy: {}, firsts: [], waitUntil: 0, starters: 0, sincePost: 2,
   status: {}, done: {}, empty: {}, calls: {}, fails: {}, answered: false, cursor: {}, timer: 0
 };
 {
@@ -1251,7 +1174,7 @@ const saveSettings = () => store.set('settings', { level: state.level, on: state
 
 const passes = it => RANK[it.tier] >= LEVELS[state.level].min;
 const active = () => Object.keys(SOURCES).filter(id => state.on[id] && !state.done[id]);
-const wanted = it => it.shared ? !it.broken && !poolHides(it) : state.on[it.src] && passes(it) && !it.broken && !rated.has(it.key) && !wasShown(it) && !poolHides(it);
+const wanted = it => it.pinned ? !it.broken && !poolHides(it) : state.on[it.src] && passes(it) && !it.broken && !rated.has(it.key) && !wasShown(it) && !poolHides(it);
 const candidates = () => state.items.filter(it => !it.used && wanted(it));
 
 /* ---------- Controls ---------- */
@@ -1329,6 +1252,7 @@ function paintStage() {
     return;
   }
 
+  if (it.kind === 'post') { paintPost(it); return; }
   it.img.alt = it.title; it.img.className = 'main';
   placeImage(it.img, it.crop);
   const shot = el('button', 'shot'); shot.type = 'button'; shot.title = 'Show the whole picture';
@@ -1339,7 +1263,8 @@ function paintStage() {
 
   // Under the picture there is one credit line and two buttons, always the same size, so the frame
   // and the buttons never shift between pictures. Everything else is behind "More Information".
-  const by = el('p', 'where', [it.credit, it.via, it.licence].filter(Boolean).join(' · ')); by.title = by.textContent;
+  const by = el('p', 'where', [it.credit, it.via, isSocial(it) && it.likes ? '♥ ' + compact(it.likes) : it.licence].filter(Boolean).join(' · ')); by.title = by.textContent;
+  if (it.daily) by.prepend(el('b', 'day', it.daily === today() ? '★ Dog of the day' : '★ Dog of the day, ' + dayLabel(it.daily)), ' · ');
   const under = el('div', 'under');
   const more = el('button', 'chip', 'More Information'); more.type = 'button'; more.id = 'more-info';
   more.addEventListener('click', () => openFacts(it));
@@ -1365,12 +1290,14 @@ const waitText = () => { const w = waitState(); return w.text + '|' + (w.retry |
 
 function showNext() {
   state.ready = state.ready.filter(wanted);
-  if (state.hold) {                                   // a dog that arrived in a link is shown first
-    const i = state.ready.indexOf(state.hold);
-    if (i < 0) return;                                // still loading; the start code lets go of it after a few seconds
-    state.ready.unshift(state.ready.splice(i, 1)[0]); state.hold = null;
-  }
+  const first = state.firsts.find(x => state.ready.includes(x));          // a dog from a link, or the dog of the day
+  if (first) { state.ready.splice(state.ready.indexOf(first), 1); state.ready.unshift(first); state.firsts = state.firsts.filter(x => x !== first); }
+  else if (!state.current && Date.now() < state.waitUntil) return;        // an empty stage waits a moment for it
   state.current = state.ready.shift() || null;
+  if (state.current) state.sincePost = state.current.kind === 'post' ? 0 : state.sincePost + 1;
+  if (state.current && state.current.hello) { toast(state.current.hello); state.current.hello = ''; }
+  if (state.current && state.current.daily === today()) store.set('dailySeen', today());
+  starterSoon();
   if (state.current) { remember(state.current, true); state.shownBy[state.current.src] = (state.shownBy[state.current.src] || 0) + 1; }   // it never comes back, nor does a copy of it
   state.leaving = false;
   paintStage(); paintPanel(); fill();
@@ -1379,10 +1306,11 @@ function showNext() {
 function vote(up) {
   const it = state.current;
   if (!it || state.leaving) return;
-  learn(it, up);
+  if (!rated.has(it.key)) learn(it, up);
   rated.add(it.key);
   if (up) {
-    liked.unshift({ key: it.key, thumb: it.thumb, title: it.title, credit: it.credit, via: it.via, licence: it.licence, licenceUrl: it.licenceUrl, page: it.page, tier: it.tier, short: it.short, crop: it.crop, at: Date.now(), date: it.date, breed: it.breed, breedFrom: it.breedFrom, name: it.name, evidence: it.evidence });
+    liked = liked.filter(r => r.key !== it.key);
+    liked.unshift({ key: it.key, thumb: it.thumb, title: it.title, credit: it.credit, via: it.via, licence: it.licence, licenceUrl: it.licenceUrl, page: it.page, tier: it.tier, short: it.short, crop: it.crop, at: Date.now(), date: it.date, breed: it.breed, breedFrom: it.breedFrom, name: it.name, evidence: it.evidence, daily: it.daily, likes: it.likes, kind: it.kind, platform: it.platform });
     if (liked.length > 1500) liked.length = 1500;
     store.set('liked', liked);
   } else {
@@ -1452,7 +1380,7 @@ async function checkAll() {
       for (const id of batch) if ((state.status[id] || {}).state === 'failed') { state.done[id] = false; state.fails[id] = 0; }
       note.textContent = 'Asking ' + batch.map(id => SOURCES[id].label).join(', ') + '…';
       const results = await Promise.all(batch.map(id => runSource(id)));
-      for (const r of results) for (const it of r.items) if (!state.seen.has(it.key) && !state.seen.has(it.thumb)) { state.seen.add(it.key); state.seen.add(it.thumb); state.items.push(it); }
+      for (const r of results) for (const it of r.items) if (!state.seen.has(it.key) && !(it.thumb && state.seen.has(it.thumb))) { state.seen.add(it.key); if (it.thumb) state.seen.add(it.thumb); state.items.push(it); }
       asked += batch.length; paintSources();
     }
   } finally { state.busy = false; btn.disabled = false; }
@@ -1636,6 +1564,7 @@ async function sendWaitingReports() {
 function report() {
   const it = state.current;
   if (!it || state.leaving) return;
+  if (it.kind === 'post') { vote(false); toast('Skipped. A post in another network\'s frame cannot be reported here.'); return; }
   learn(it, false);
   rated.add(it.key);
   const c = { key: it.key, thumb: it.thumb, title: it.title, credit: it.credit, via: it.via, licence: it.licence, page: it.page, crop: it.crop, look: hex(it.look64),
@@ -1729,6 +1658,423 @@ function paintPool() {
   $('pool-off').hidden = !poolOn();
 }
 
+/* ---------- The people's pictures ----------
+   The dog pictures people post and like on open social networks: Bluesky (its community dog
+   feeds), Mastodon and Pixelfed (dog hashtags), Lemmy (its "aww" and dog forums) and Misskey.
+   These networks let any page read public posts. Each post comes with the number of people who
+   liked or shared it, which is what a social feed runs on, so the page keeps that number, shows
+   it, and lets it pull well-liked posts forward.
+   Instagram, TikTok, Facebook, X, Reddit and Pinterest are not here because they do not let an
+   outside page read their feeds. */
+
+const PEOPLE = ['bluesky', 'mastodon', 'lemmy', 'misskey'];
+const isSocial = it => PEOPLE.includes(it.src);
+const compact = n => (n >= 10000 ? Math.round(n / 1000) + 'k' : n >= 1000 ? (Math.round(n / 100) / 10) + 'k' : String(n));
+const LIKED_ENOUGH = 5;                                   // from this many likes a post counts as "liked by people"
+
+// What does not belong in a stream of real, cheerful dog photos: drawings and crafts, adverts and
+// appeals, and posts about a dog that is lost, ill or has died.
+const NOT_A_PHOTO_TAGS = new Set(['art', 'artwork', 'drawing', 'illustration', 'painting', 'sketch', 'commission', 'commissions', 'fanart', 'digitalart', 'traditionalart',
+  'watercolor', 'watercolour', 'comic', 'comics', 'cartoon', 'oc', 'furry', 'furryart', 'anthro', 'plush', 'plushie', 'toy', 'crochet', 'knitting', 'sticker', 'meme', 'memes',
+  'doodle', 'inktober', 'petportrait', 'ad', 'giveaway', 'lostdog', 'missingdog', 'rainbowbridge', 'rip', 'gofundme', 'fundraiser']);
+const NOT_A_PHOTO_WORDS = new RegExp('\\b(' + ['drawing', 'drawn by', 'illustration', 'painting', 'painted', 'sketch', 'graphite', 'watercolou?r', 'acrylic', 'digital art', 'commissions?', 'fan ?art', 'artwork',
+  'plush', 'crochet', 'sticker', 'meme', 'for sale', 'buy now', 'discount', 'giveaway', 'gofundme', 'fundraiser', 'vet bills?', 'donat(e|ions?)',
+  'missing dog', 'lost dog', 'rest in peace', 'passed away', 'rainbow bridge', 'put (him|her) down', 'put to sleep', 'euthan\\w*', 'in memory', 'we lost'].join('|') + ')\\b', 'i');
+function notWanted(text, tags) {
+  for (const t of tags || []) if (NOT_A_PHOTO_TAGS.has(String(t || '').toLowerCase().replace(/[^a-z0-9]/g, ''))) return true;
+  return NOT_A_PHOTO_WORDS.test(text || '');
+}
+const SAYS_DOG = /\b(dogs?|doggos?|pupp(y|ies)|pups?|puppers?|hounds?|retrievers?|terriers?|shepherds?|collies?|spaniels?|poodles?|corgis?|hund|hunde|welpen?|perro|chien|cane|犬|いぬ|わんこ)\b|犬|いぬ|わんこ/i;
+
+// Hashtags that are on nearly every post because the posts were found by them. They say nothing
+// about one picture, so they are not used for learning your taste.
+const FINDING_TAGS = new Set(['dogsofbluesky', 'dogsofbsky', 'dogsky', 'skydogs', 'dogsofmastodon', 'dogstodon', 'mastodogs', 'dogsoffediverse', 'dogsofpixelfed', 'pets', 'pet', 'animals', 'animal', 'cute', 'aww']);
+// One post from any of the networks becomes one picture. Returns null for posts to leave out.
+function socialItem(src, id, f) {
+  if (!f.thumb || notWanted(f.text, f.tags)) return null;
+  const it = base_item(src, id, { thumb: f.thumb, title: clip(f.title, 70) || 'Dog photo', credit: f.credit, page: f.page, via: f.via, tags: (f.tags || []).filter(t => !FINDING_TAGS.has(String(t).toLowerCase())), words: f.words,
+    licence: 'Rights stay with the poster', licenceUrl: '' });
+  const posted = f.posted, likes = Math.max(0, Math.round(Number(f.likes) || 0));
+  it.likes = likes;
+  it.needsDog = !!f.needsDog;                             // from a forum for anything cute: only kept if a dog is found or named
+  it.saysDog = SAYS_DOG.test(f.text || '') || !!breedIn(f.text);
+  if (posted) it.date = 'Posted ' + day(posted) + '. Date taken not stated.';
+  moreFacts(it, f.text);
+  const flagged = aiReason(f.text, f.tags);
+  const count = likes + (likes === 1 ? ' person' : ' people') + ' liked or shared this post on ' + f.via + '.';
+  if (flagged) mark(it, 'ai', 'AI label', [flagged]);
+  else if (posted && posted < CUTOFF) mark(it, 'strong', 'On record since ' + year(posted), ['Posted on ' + f.via + ' in ' + month(posted) + '.', likes ? count : '']);
+  else if (likes >= LIKED_ENOUGH) mark(it, 'liked', 'Liked by ' + compact(likes), ['Posted ' + (posted ? month(posted) : 'recently') + ' on ' + f.via + '.', count,
+    'No AI hashtags or wording. Social posts carry no camera data, so nothing proves this is a real photo.']);
+  else mark(it, 'weak', 'No AI label', ['Posted ' + (posted ? month(posted) : 'recently') + ' on ' + f.via + '. Social posts carry no camera data.', likes ? count : 'Nobody has liked it yet.', 'No AI hashtags or wording. Nothing older confirms it.']);
+  return it;
+}
+
+/* Bluesky: community feeds. Anyone can publish a feed there; several collect dog posts by hashtag.
+   The page looks up the popular dog feeds once a day and reads them page by page. (Bluesky's post
+   search no longer answers pages that are not signed in, so feeds are the way in.) */
+const BSKY = 'https://public.api.bsky.app/xrpc/';
+const BSKY_FEEDS = ['at://did:plc:plqr56q7y23it22h6txnhavh/app.bsky.feed.generator/aaaae2kpch3jg',      // "Dogs of Bluesky"
+  'at://did:plc:7r6esmrk57rzhueg5xz36ybp/app.bsky.feed.generator/aaajl47r67agm'];                        // "Large dogs"
+const FEED_IS_DOGS = /(^|[^a-z])(dogs?|doggos?|pupp(y|ies)|pups?|hunde?|corgis?|retrievers?|shibas?|dachshunds?|poodles?|husk(y|ies)|greyhounds?|pugs?|beagles?|collies?)([^a-z]|$)|犬/i;
+const FEED_IS_NOT = /stray dogs|bungou|nafo|hot ?dogs?|cartoon|furry|anthro|\bart\b|nsfw|18\+|adult|watch ?dogs|reservoir|sea ?dogs|prairie|doge\b|dogecoin|politic|ukrain|\bnews\b|\bmusic\b|\bgame/i;
+async function blueskyFeeds() {
+  const kept = store.get('bskyFeeds', null);
+  if (kept && kept.day === today() && Array.isArray(kept.list) && kept.list.length) return kept.list.filter(u => /^at:\/\/did:[a-z0-9:.%-]+\/app\.bsky\.feed\.generator\/[a-z0-9._~-]+$/i.test(u)).slice(0, 10);
+  const found = new Map(BSKY_FEEDS.map(u => [u, 1e9]));
+  const answers = await Promise.allSettled(['dogs', 'dog', 'puppy'].map(q => getJSON(BSKY + 'app.bsky.unspecced.getPopularFeedGenerators?' + new URLSearchParams({ query: q, limit: '25' }))));
+  for (const a of answers) for (const g of (a.status === 'fulfilled' && Array.isArray(a.value && a.value.feeds) ? a.value.feeds : [])) {
+    const name = String(g.displayName || ''), about = name + ' ' + String(g.description || '');
+    if (typeof g.uri !== 'string' || !/^at:\/\/did:[a-z0-9:.%-]+\/app\.bsky\.feed\.generator\/[a-z0-9._~-]+$/i.test(g.uri)) continue;
+    if ((g.labels || []).length || (g.likeCount || 0) < 20 || !FEED_IS_DOGS.test(name) || FEED_IS_NOT.test(about)) continue;
+    found.set(g.uri, Math.max(found.get(g.uri) || 0, g.likeCount || 0));
+  }
+  const list = [...found].sort((a, b) => b[1] - a[1]).map(x => x[0]).slice(0, 8);
+  store.set('bskyFeeds', { day: today(), list });
+  return list;
+}
+SOURCES.bluesky.load = async function (round) {
+  const c = state.cursor.bsky || (state.cursor.bsky = { feeds: null, at: {} });
+  if (!c.feeds) c.feeds = await blueskyFeeds();
+  const open = c.feeds.filter(u => c.at[u] !== 'end');
+  if (!open.length) return { items: [], raw: 0 };
+  const turn = [open[round % open.length], open[(round + 1) % open.length]].filter((u, i, a) => a.indexOf(u) === i);
+  const pages = await pooled(turn.map(feed => {
+    const params = new URLSearchParams({ feed, limit: '100' });
+    if (c.at[feed]) params.set('cursor', c.at[feed]);
+    return getJSON(BSKY + 'app.bsky.feed.getFeed?' + params).then(d => { c.at[feed] = (d && d.cursor) || 'end'; return d; },
+      e => { if (c.at[feed]) { c.at[feed] = 'end'; return { feed: [] }; } throw e; });      // a later page that fails just ends that feed
+  }));
+  const rows = pages.flatMap(d => (Array.isArray(d && d.feed) ? d.feed : [])).map(x => x && x.post).filter(Boolean);
+  const items = [];
+  for (const p of rows) {
+    const author = p.author || {}, rec = p.record || {};
+    // Leave out anything labelled, replies, and people who asked not to be shown to visitors who are not signed in.
+    if ((p.labels || []).length || (author.labels || []).length || rec.reply || !author.handle) continue;
+    const pic = p.embed && Array.isArray(p.embed.images) && p.embed.images[0];
+    const tagList = (rec.facets || []).flatMap(f => (f.features || []).map(x => x.tag)).filter(Boolean);
+    const it = socialItem('bluesky', p.uri, {
+      thumb: pic && (safeUrl(pic.thumb) || safeUrl(pic.fullsize)), title: (pic && pic.alt) || rec.text, credit: '@' + author.handle, via: 'Bluesky', tags: tagList,
+      page: 'https://bsky.app/profile/' + encodeURIComponent(author.handle) + '/post/' + encodeURIComponent(String(p.uri || '').split('/').pop()),
+      text: [rec.text || '', (pic && pic.alt) || ''].join(' '), posted: Date.parse(rec.createdAt), likes: (p.likeCount || 0) + (p.repostCount || 0)
+    });
+    if (it) items.push(it);
+  }
+  return { items, raw: rows.length || 1 };
+};
+
+/* Mastodon: dog hashtags on ten servers. Posts from Pixelfed, the photo network, arrive here too. */
+SOURCES.mastodon.load = async function (round) {
+  const hosts = ['mastodon.social', 'mstdn.social', 'mastodon.online', 'mas.to', 'mastodon.world', 'troet.cafe', 'mstdn.ca', 'aus.social', 'toot.community', 'c.im'];
+  const groups = [['dogsofmastodon', 'dog', 'dogs', 'puppy'], ['dogstodon', 'mastodogs', 'hund', 'dogsoffediverse'], ['dogsofpixelfed', 'puppies', 'doglife', 'rescuedog'],
+    ['corgi', 'labrador', 'goldenretriever', 'dachshund'], ['shiba', 'poodle', 'husky', 'beagle']];
+  const dead = state.cursor.mastoDead || (state.cursor.mastoDead = {});
+  const alive = hosts.filter(h => !dead[h]);
+  if (!alive.length) throw new Error('no server answered');
+  const turn = [alive[(round * 2) % alive.length], alive[(round * 2 + 1) % alive.length]].filter((h, i, a) => a.indexOf(h) === i);
+  const group = groups[Math.floor(round * 2 / hosts.length) % groups.length];
+  const pages = await pooled(turn.map(host => {
+    const slot = 'masto:' + host + '|' + group[0];
+    const params = new URLSearchParams({ only_media: 'true', limit: '40' });
+    for (const t of group.slice(1)) params.append('any[]', t);
+    // The first page starts six hours back: posts that new have had no time to collect likes.
+    // (A Mastodon post number is its time in milliseconds, shifted up by 16 bits.)
+    params.set('max_id', state.cursor[slot] || String(BigInt(Date.now() - 6 * 3600e3) << 16n));
+    return getJSON('https://' + host + '/api/v1/timelines/tag/' + group[0] + '?' + params)
+      .then(d => { const rows = Array.isArray(d) ? d : []; if (rows.length) state.cursor[slot] = rows[rows.length - 1].id; return rows; }, e => { dead[host] = true; throw e; });
+  }));
+  const rows = pages.flat();
+  const items = [];
+  for (const s of rows) {
+    const acct = s.account || {};
+    // Leave out sensitive posts, posts behind a warning, bots, and people who asked not to be found or indexed.
+    if (s.sensitive || s.spoiler_text || acct.bot || acct.noindex === true || acct.discoverable === false || (s.visibility && s.visibility !== 'public')) continue;
+    const m = (s.media_attachments || []).find(a => a && a.type === 'image');
+    if (!m) continue;
+    // The preview is only about 400 dots wide; the original is used when it is not huge.
+    const wide = ((m.meta || {}).original || {}).width || 0;
+    const tags = (s.tags || []).map(t => t && t.name).filter(Boolean);
+    const it = socialItem('mastodon', s.uri || s.url || s.id, {        // the same post seen through two servers counts once
+      thumb: (wide && wide <= 2000 && safeUrl(m.url)) || safeUrl(m.preview_url) || safeUrl(m.url), title: m.description || strip(s.content), credit: acct.acct ? '@' + acct.acct : '',
+      via: /pixelfed/i.test(String(s.uri || '')) ? 'Pixelfed' : 'Mastodon', page: safeUrl(s.url), tags,
+      text: [strip(s.content), m.description || ''].join(' '), posted: Date.parse(s.created_at), likes: (s.favourites_count || 0) + (s.reblogs_count || 0)
+    });
+    if (it) items.push(it);
+  }
+  return { items, raw: rows.length || 1 };               // an empty turn on two servers does not end the source
+};
+
+/* Lemmy: forums with votes, the open network's answer to Reddit. "aww" is its forum for anything
+   cute, so its posts are kept only when a dog is found in the picture or named in the title. The
+   best of the week comes first, then the month, the year and all time. */
+SOURCES.lemmy.load = async function (round) {
+  const host = 'https://lemmy.world', sorts = ['TopWeek', 'TopMonth', 'TopYear', 'TopAll'];
+  if (!state.cursor.lemmy) {
+    const forums = [{ name: 'aww', title: 'aww', needsDog: true }];
+    try {
+      const d = await getJSON(host + '/api/v3/search?' + new URLSearchParams({ q: 'dog', type_: 'Communities', sort: 'TopAll', listing_type: 'All', limit: '40' }));
+      for (const c of (Array.isArray(d && d.communities) ? d.communities : []).filter(c => {
+        const m = c.community || {}, name = (m.name || '') + ' ' + (m.title || '');
+        return m.id && m.name && !m.nsfw && !m.removed && !m.deleted && ((c.counts || {}).posts || 0) >= 15 &&
+          /dog|pupp|hound|corgi|retriever|shiba|poodle|husky/i.test(name) && !/hot\s*dog|doge|underdog|watchdog|dogma/i.test(name);
+      }).sort((a, b) => b.counts.posts - a.counts.posts).slice(0, 9)) forums.push({ id: c.community.id, title: c.community.title || c.community.name });
+    } catch (e) { /* the search failing still leaves "aww" */ }
+    state.cursor.lemmy = forums.map(f => ({ ...f, sort: 0, page: 1, done: false }));
+  }
+  const open = state.cursor.lemmy.filter(c => !c.done);
+  if (!open.length) return { items: [], raw: 0 };
+  const forum = open[round % open.length];
+  const params = new URLSearchParams({ sort: sorts[forum.sort], limit: '40', page: String(forum.page) });
+  if (forum.id) params.set('community_id', String(forum.id)); else params.set('community_name', forum.name);
+  const d = await getJSON(host + '/api/v3/post/list?' + params);
+  const rows = Array.isArray(d && d.posts) ? d.posts : [];
+  forum.page++;
+  if (rows.length < 40 || forum.page > 5) { forum.sort++; forum.page = 1; if (forum.sort >= sorts.length) forum.done = true; }   // on to the next, longer span
+  const items = [];
+  for (const r of rows) {
+    const p = r.post || {}, who = r.creator || {};
+    const isImage = /^image\//.test(p.url_content_type || '') || /\.(jpe?g|png|webp)(\?|$)/i.test(p.url || '');
+    if (!isImage || p.nsfw || (r.community || {}).nsfw || who.bot_account || who.banned || p.removed || p.deleted) continue;
+    const it = socialItem('lemmy', p.ap_id || p.id, {
+      thumb: safeUrl(p.url), title: p.name, credit: who.name ? '@' + who.name : '', via: 'Lemmy', page: safeUrl(p.ap_id), tags: [forum.title], words: p.name,
+      text: [p.name || '', p.body || '', p.alt_text || ''].join(' '), posted: Date.parse(p.published), likes: (r.counts || {}).score || 0, needsDog: forum.needsDog
+    });
+    if (it) items.push(it);
+  }
+  return { items, raw: rows.length || 1 };
+};
+
+/* Misskey: a social network popular in Japan, so some of the hashtags are Japanese words for dog. */
+SOURCES.misskey.load = async function (round) {
+  const tags = ['dog', '犬', '柴犬', 'いぬ', 'わんこ', 'dogs', '愛犬'];
+  const open = tags.filter(t => state.cursor['mk:' + t] !== 'end');
+  if (!open.length) return { items: [], raw: 0 };
+  const tag = open[round % open.length], slot = 'mk:' + tag;
+  const body = { tag, limit: 40, withFiles: true };
+  if (state.cursor[slot]) body.untilId = state.cursor[slot];
+  const d = await postJSON('https://misskey.io/api/notes/search-by-tag', body);
+  const rows = Array.isArray(d) ? d : [];
+  state.cursor[slot] = rows.length ? rows[rows.length - 1].id : 'end';
+  const items = [];
+  for (const n of rows) {
+    const user = n.user || {};
+    const f = (n.files || []).find(x => x && /^image\//.test(x.type || '') && !x.isSensitive);
+    if (!f || n.cw || user.isBot || (n.visibility && n.visibility !== 'public')) continue;
+    const tagList = (n.tags || []).filter(t => typeof t === 'string');
+    const it = socialItem('misskey', n.uri || n.id, {
+      thumb: safeUrl(f.thumbnailUrl) || safeUrl(f.url), title: f.comment || n.text, credit: user.username ? '@' + user.username + (user.host ? '@' + user.host : '') : '', via: 'Misskey',
+      page: safeUrl(n.uri) || 'https://misskey.io/notes/' + encodeURIComponent(n.id), tags: tagList,
+      text: [n.text || '', f.comment || ''].join(' '), posted: Date.parse(n.createdAt), likes: (n.reactionCount || 0) + (n.renoteCount || 0)
+    });
+    if (it) items.push(it);
+  }
+  return { items, raw: rows.length || 1 };
+};
+
+/* ---------- Pictures that go first ----------
+   A dog that arrived in a link and the dog of the day are shown before anything else. They are
+   "pinned": the filters, the no-repeat memory and the dog finder's doubts do not hold them back. */
+
+let pendingFirsts = 0;
+const kick = () => { if (!state.current && !state.leaving) showNext(); };
+// item: the picture, or a promise of it. waitMs: how long an empty stage waits for it at the start.
+function showFirst(item, waitMs) {
+  pendingFirsts++;
+  if (waitMs) { state.waitUntil = Math.max(state.waitUntil, Date.now() + waitMs); setTimeout(kick, waitMs + 30); }
+  return Promise.resolve(item).then(async it => {
+    if (!it) return false;
+    if (state.current === it) return true;
+    it.pinned = true; it.used = false; it.broken = false;
+    if (!state.items.includes(it)) state.items.push(it);
+    state.seen.add(it.key); state.seen.add(it.thumb);
+    state.firsts.push(it);
+    if (it.img) { if (!state.ready.includes(it)) state.ready.push(it); } else await prepare(it);
+    const ok = state.current === it || state.ready.includes(it);
+    if (!ok) state.firsts = state.firsts.filter(x => x !== it);
+    return ok;
+  }).catch(() => false).then(ok => { if (--pendingFirsts === 0) state.waitUntil = 0; kick(); return ok; });
+}
+// Put a prepared picture on show now. The one it replaces comes straight back afterwards.
+function putOnStage(it) {
+  if (state.current === it || state.leaving) return;
+  const prev = state.current;
+  state.ready = state.ready.filter(x => x !== it && x !== prev);
+  if (prev) { prev.pinned = true; state.ready.unshift(prev); }
+  it.pinned = true; state.ready.unshift(it);
+  showNext();
+}
+
+/* ---------- Keeping pictures between visits ----------
+   A picture's record is small text, so it can wait in this browser's storage. The picture file
+   itself is not stored here; the browser's own cache usually still has it. */
+
+const KEPT = ['key', 'src', 'thumb', 'title', 'credit', 'page', 'via', 'licence', 'licenceUrl', 'tier', 'short', 'date', 'breed', 'breedFrom', 'name'];
+function freeze(it, prepared) {
+  const r = { evidence: it.evidence, feats: it.feats };
+  for (const k of KEPT) r[k] = it[k];
+  if (it.likes) r.likes = it.likes;
+  if (it.needsDog) r.needsDog = true;
+  if (it.saysDog) r.saysDog = true;
+  if (prepared && it.crop) { r.crop = it.crop; r.verdict = it.verdict; r.look = it.look; }
+  return r;
+}
+function revive(r) {
+  if (!r || typeof r !== 'object' || typeof r.key !== 'string' || !SOURCES[r.src] || !(r.tier in RANK) || r.tier === 'ai') return null;
+  const thumb = typeof r.thumb === 'string' ? safeUrl(r.thumb) : '';
+  if (!thumb) return null;
+  const text = (v, n) => (typeof v === 'string' ? clip(v, n) : '');
+  const list = (v, n) => (Array.isArray(v) ? v.filter(x => typeof x === 'string').slice(0, n) : []);
+  const c = r.crop, cropOk = c && [c.x, c.y, c.s, c.w, c.h].every(Number.isFinite) && c.s > 0 && c.v === 2;
+  const verdict = cropOk && ['dog', 'unsure', 'nodog'].includes(r.verdict) ? r.verdict : 'unknown';
+  return {
+    key: r.key, src: r.src, thumb, title: text(r.title, 90) || 'Dog photo', credit: text(r.credit, 60),
+    page: typeof r.page === 'string' ? safeUrl(r.page) : '', via: text(r.via, 60), licence: text(r.licence, 60), licenceUrl: typeof r.licenceUrl === 'string' ? safeUrl(r.licenceUrl) : '',
+    tier: r.tier, short: text(r.short, 40), evidence: list(r.evidence, 6), feats: list(r.feats, 40), look: verdict === 'unknown' ? [] : list(r.look, 4),
+    date: text(r.date, 80), breed: text(r.breed, 40), breedFrom: text(r.breedFrom, 10), name: text(r.name, 20),
+    likes: Number.isFinite(r.likes) && r.likes > 0 ? Math.round(r.likes) : 0, needsDog: r.needsDog === true, saysDog: r.saysDog === true,
+    used: false, passed: 0, broken: false, img: null, crop: verdict === 'unknown' ? null : { x: c.x, y: c.y, s: c.s, w: c.w, h: c.h, v: 2 }, verdict
+  };
+}
+
+/* ---------- Instant start ----------
+   The two pictures already loaded and cropped for "next", and a few more from the queue, are
+   written down every time the queue changes. On the next visit they are put straight back, so the
+   first dog does not have to wait for any source to answer. */
+
+function saveStarter() {
+  const plain = it => !it.daily && !it.shared && it.kind !== 'post' && wanted(it);
+  const next = state.ready.filter(plain).map(it => freeze(it, true));
+  const loading = state.items.filter(it => it.loading && plain(it)).map(it => freeze(it, false));          // caught half-way through loading
+  const more = state.items.filter(it => !it.used && plain(it)).sort((a, b) => score(b) - score(a)).slice(0, 4).map(it => freeze(it, false));
+  const fresh = next.concat(loading, more), keys = new Set(fresh.map(r => r.key));
+  // Whatever was written down before and has not come up yet stays on the list, so that leaving
+  // at a moment when the queue happens to be empty does not throw the head start away.
+  const old = store.get('starter', []).filter(r => r && typeof r.key === 'string' && !keys.has(r.key) && !rated.has(r.key) && !shownSet.has(keyCode(r.key)));
+  store.set('starter', fresh.concat(old).slice(0, 8));
+}
+let starterTimer = 0;
+const starterSoon = () => { if (!starterTimer) starterTimer = setTimeout(() => { starterTimer = 0; saveStarter(); }, 400); };
+addEventListener('pagehide', saveStarter);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveStarter(); });
+function useStarter() {
+  let started = 0;
+  for (const r of store.get('starter', []).slice(0, 8)) {
+    const it = revive(r);
+    if (!it || state.seen.has(it.key) || state.seen.has(it.thumb) || !wanted(it)) continue;
+    state.seen.add(it.key); state.seen.add(it.thumb); state.items.push(it);
+    if (started < 2) { started++; prepare(it); }           // these two were on deck when the last visit ended
+  }
+  state.starters = started;
+  return started;
+}
+
+/* ---------- Dog of the day ----------
+   One picture a day, the same for everyone, with no server. Every copy of the page asks Wikimedia
+   Commons for the same list (pictures the Commons community rated as "Quality images" of dogs),
+   and picks from it by a rule that depends only on the date. The day changes at midnight UTC. */
+
+const DAY_MS = 864e5;
+const utcDay = ms => new Date(ms).toISOString().slice(0, 10);
+const today = () => utcDay(Date.now());
+const dayLabel = (d, withYear) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', withYear ? { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' } : { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const validDay = d => typeof d === 'string' && /^20\d\d-\d\d-\d\d$/.test(d) && utcDay(Date.parse(d + 'T00:00:00Z') || 0) === d && d >= '2026-01-01' && d <= today();
+// The list has a few pictures that are not what anyone wants as dog of the day.
+const NOT_FOR_DAILY = /\b(shot|dead|killed|carcass|statue|sculpture|mausol\w*|monument|memorial|grave|meat|horses?)\b/i;
+
+let daily = store.get('daily', null);
+if (!daily || typeof daily !== 'object' || Array.isArray(daily)) daily = {};
+if (!daily.picks || typeof daily.picks !== 'object') daily.picks = {};
+
+// The rule. Each day gives every picture on the list a number, and the highest number wins, but a
+// picture that was dog of the day on one of the 45 days before is left out, so no dog comes round
+// again for at least a month and a half. To know those earlier dogs, the rule is worked through
+// day by day from 1 January 2026; that is a few hundred thousand small sums and takes an instant.
+// It depends only on the date and on the list, so every copy of the page gets the same answer.
+const DAILY_EPOCH = Date.UTC(2026, 0, 1), DAILY_GAP = 45;
+const mix32 = x => { x = Math.imul(x ^ (x >>> 16), 0x85ebca6b); x = Math.imul(x ^ (x >>> 13), 0xc2b2ae35); return (x ^ (x >>> 16)) >>> 0; };
+function dailyRanking(day, ids) {
+  const n = Math.round((Date.parse(day + 'T00:00:00Z') - DAILY_EPOCH) / DAY_MS);
+  const gap = Math.min(DAILY_GAP, Math.floor(ids.length / 3));
+  const seeds = ids.map(id => mix32(id | 0)), past = [];
+  for (let d = 0; d <= n; d++) {
+    const salt = mix32(Math.imul(d + 1, 0x9e3779b1));
+    const recent = new Set(past.slice(-gap));
+    if (d === n) return ids.map((id, i) => [mix32(seeds[i] ^ salt), id]).filter(x => !recent.has(x[1])).sort((a, b) => b[0] - a[0] || a[1] - b[1]).map(x => x[1]);
+    let top = 0, hi = -1;
+    for (let i = 0; i < ids.length; i++) { if (recent.has(ids[i])) continue; const v = mix32(seeds[i] ^ salt); if (v > hi || (v === hi && ids[i] < top)) { hi = v; top = ids[i]; } }
+    past.push(top);
+  }
+  return [];
+}
+async function dailyIds() {
+  if (daily.idsDay === today() && Array.isArray(daily.ids) && daily.ids.length >= 20) return daily.ids;
+  const params = new URLSearchParams({ action: 'query', format: 'json', origin: '*', list: 'search', srnamespace: '6', srlimit: '500', srsort: 'create_timestamp_asc', srprop: '',
+    srsearch: 'deepcategory:"Quality images of dogs" filemime:image/jpeg' });
+  const d = await getJSON('https://commons.wikimedia.org/w/api.php?' + params);
+  const ids = ((d && d.query && d.query.search) || []).filter(r => r && Number.isInteger(r.pageid) && !NOT_FOR_DAILY.test(String(r.title || ''))).map(r => r.pageid).sort((a, b) => a - b);
+  if (ids.length < 20) throw new Error('the list is too short');
+  daily.ids = ids; daily.idsDay = today(); store.set('daily', daily);
+  return ids;
+}
+const dailyJobs = {};
+// A promise of that day's picture (always the same object within one visit), or of null.
+function dailyDog(day) {
+  if (dailyJobs[day]) return dailyJobs[day];
+  const job = (async () => {
+    let it = revive(daily.picks[day]);
+    if (!it) {
+      for (const id of dailyRanking(day, await dailyIds()).slice(0, 3)) {         // the runner-up steps in if the winner cannot be used
+        const out = await SOURCES.commons.load(0, '', 1, id);
+        it = out.items.find(x => x.tier !== 'ai') || null;
+        if (it) break;
+      }
+      if (!it) return null;
+      daily.picks[day] = freeze(it, false);
+      for (const d of Object.keys(daily.picks).sort().slice(0, -5)) delete daily.picks[d];
+      store.set('daily', daily);
+    }
+    it.daily = day;
+    it.hello = day === today() ? 'Today\'s dog of the day.' : 'Dog of the day, ' + dayLabel(day) + '.';
+    return it;
+  })();
+  dailyJobs[day] = job.catch(() => { delete dailyJobs[day]; return null; });
+  return dailyJobs[day];
+}
+// Tomorrow's dog is looked up a little after the start of each visit and its picture is warmed in
+// the browser's cache, so that tomorrow it can be first on the stage without waiting.
+function dailyAhead() {
+  dailyDog(today()).then(() => dailyDog(utcDay(Date.now() + DAY_MS))).then(it => {
+    if (!it) return;
+    const warm = new Image(); warm.crossOrigin = 'anonymous'; warm.referrerPolicy = 'no-referrer'; warm.decoding = 'async'; warm.src = it.thumb;
+  });
+}
+function dayFromLink() {
+  const m = /^#day=(20\d\d-\d\d-\d\d)$/.exec(location.hash);
+  if (!m) return '';
+  try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+  return validDay(m[1]) ? m[1] : '';
+}
+let dailyBusy = false;
+async function openDaily() {
+  if (dailyBusy) return;
+  dailyBusy = true; paintDaily();
+  try {
+    const it = await dailyDog(today());
+    if (!it) { toast('Today\'s dog could not be fetched. Check your internet connection.'); return; }
+    if (state.current === it) { toast('This is today\'s dog.'); return; }
+    if (!it.img) { it.pinned = true; it.used = false; it.broken = false; if (!state.items.includes(it)) state.items.push(it); state.seen.add(it.key); state.seen.add(it.thumb); await prepare(it); }
+    if (!it.img || it.broken) { toast('Today\'s dog could not be loaded.'); return; }
+    it.hello = '';
+    if (state.current !== it) putOnStage(it);
+    scrollTo({ top: 0, behavior: 'smooth' });
+  } finally { dailyBusy = false; paintDaily(); }
+}
+function paintDaily() {
+  const b = $('open-daily'); b.textContent = '';
+  b.append(el('span', 'star', '★'), el('span', '', dailyBusy ? 'Fetching the dog of the day…' : 'Dog of the day'), el('span', 'count', dayLabel(today())));
+}
+$('open-daily').addEventListener('click', openDaily);
+
 /* ---------- What is known about a picture: date, breed, name ----------
    The date comes from each source's own record. Breed and name are only ever what the source
    states or what the picture's caption says; nothing here guesses from the picture itself. */
@@ -1790,6 +2136,207 @@ function moreFacts(it, text) {
   if (!it.name) it.name = nameIn(text);
 }
 
+/* ---------- Posts from the closed networks ----------
+   Instagram, Facebook, Threads, X, TikTok and YouTube do not let a page look for dog posts, but
+   each offers an official frame ("embed") for showing one public post whose link you have. So
+   posts come in by link: you add them here, the site's owner lists them in posts.txt, or someone
+   sends a Doggregator link. The page only builds the address of the network's own frame from
+   the post's number; it never loads the network's scripts into itself and cannot see inside the
+   frame, so nothing about such a post is checked. A frame is shown only after you allow that
+   network, because showing it connects your device to that network. */
+
+const NETS = {
+  instagram: { name: 'Instagram', w: 400, h: 640 },
+  facebook: { name: 'Facebook', w: 500, h: 640 },
+  threads: { name: 'Threads', w: 400, h: 560 },
+  x: { name: 'X', w: 400, h: 600 },
+  tiktok: { name: 'TikTok', w: 325, h: 578 },
+  youtube: { name: 'YouTube', w: 560, h: 315 }
+};
+RANK.post = 1.5; TIER_NAME.post = 'Embedded post, not checked'; ICON.post = ICON.weak;
+
+// A link becomes a post only if it has exactly the shape of a post link on one of the six
+// networks. The frame's address is then put together from fixed text and the post's number.
+function parsePost(raw) {
+  const found = /https?:\/\/[^\s<>"']+/i.exec(String(raw || ''));
+  let u; try { u = new URL(found ? found[0] : ''); } catch (e) { return null; }
+  const host = u.hostname.toLowerCase().replace(/^(www|m|mobile|web)\./, ''), path = u.pathname;
+  const post = (platform, id, page, url, size) => ({ platform, id, page, embed: { url, w: (size || [])[0] || NETS[platform].w, h: (size || [])[1] || NETS[platform].h } });
+  let m;
+  if (host === 'instagram.com' && (m = /^\/(?:[A-Za-z0-9._]{1,30}\/)?(p|reels?|tv)\/([A-Za-z0-9_-]{5,24})(?:\/|$)/.exec(path))) {
+    const kind = m[1] === 'p' ? 'p' : 'reel';
+    return post('instagram', m[2], 'https://www.instagram.com/' + kind + '/' + m[2] + '/', 'https://www.instagram.com/' + kind + '/' + m[2] + '/embed/', kind === 'reel' ? [400, 720] : null);
+  }
+  if ((host === 'x.com' || host === 'twitter.com') && (m = /^\/([A-Za-z0-9_]{1,20})\/status(?:es)?\/(\d{1,25})(?:\/|$)/.exec(path)))
+    return post('x', m[2], 'https://x.com/' + m[1] + '/status/' + m[2], 'https://platform.twitter.com/embed/Tweet.html?id=' + m[2] + '&dnt=true&theme=dark');
+  if ((host === 'threads.net' || host === 'threads.com') && (m = /^\/@([A-Za-z0-9._]{1,30})\/post\/([A-Za-z0-9_-]{5,24})(?:\/|$)/.exec(path)))
+    return post('threads', m[2], 'https://www.threads.com/@' + m[1] + '/post/' + m[2], 'https://www.threads.com/@' + m[1] + '/post/' + m[2] + '/embed');
+  if (host === 'tiktok.com' && (m = /^\/@([A-Za-z0-9._]{1,30})\/video\/(\d{8,25})(?:\/|$)/.exec(path)))
+    return post('tiktok', m[2], 'https://www.tiktok.com/@' + m[1] + '/video/' + m[2], 'https://www.tiktok.com/player/v1/' + m[2]);
+  if (host === 'youtube.com' || host === 'youtu.be' || host === 'music.youtube.com') {
+    const short = /^\/shorts\/([A-Za-z0-9_-]{11})(?:\/|$)/.exec(path);
+    const id = short ? short[1] : host === 'youtu.be' ? (/^\/([A-Za-z0-9_-]{11})(?:\/|$)/.exec(path) || [])[1] : path === '/watch' ? (/^[A-Za-z0-9_-]{11}$/.exec(u.searchParams.get('v') || '') || [])[0] : '';
+    return id ? post('youtube', id, 'https://www.youtube.com/' + (short ? 'shorts/' + id : 'watch?v=' + id), 'https://www.youtube-nocookie.com/embed/' + id, short ? [315, 560] : null) : null;
+  }
+  if (host === 'facebook.com') {
+    const q = k => (/^[A-Za-z0-9]{1,120}$/.exec(u.searchParams.get(k) || '') || [])[0];
+    let page = '', video = false;
+    if (path === '/permalink.php' && q('story_fbid') && q('id')) page = 'https://www.facebook.com/permalink.php?story_fbid=' + q('story_fbid') + '&id=' + q('id');
+    else if (/^\/watch\/?$/.test(path) && /^\d{5,25}$/.test(q('v') || '')) { page = 'https://www.facebook.com/watch/?v=' + q('v'); video = true; }
+    else if (/^\/photo(\.php)?\/?$/.test(path) && /^\d{5,25}$/.test(q('fbid') || '')) page = 'https://www.facebook.com/photo/?fbid=' + q('fbid');
+    else if (/^\/[A-Za-z0-9._\/-]{3,200}$/.test(path) && !/\/\/|\.\./.test(path) && /\/(posts|videos|photos|reel|permalink)\/|^\/(reel|share\/[pvr])\//.test(path)) { page = 'https://www.facebook.com' + path.replace(/\/+$/, '') + '/'; video = /\/videos\/|^\/reel\/|^\/share\/[vr]\//.test(path); }
+    if (!page) return null;
+    return post('facebook', keyCode(page), page, 'https://www.facebook.com/plugins/' + (video ? 'video' : 'post') + '.php?href=' + encodeURIComponent(page) + '&show_text=' + (video ? 'false' : 'true') + '&width=500', video ? [500, 380] : null);
+  }
+  return null;
+}
+function postItem(p, from) {
+  const net = NETS[p.platform];
+  const it = base_item('posts', p.platform + ':' + p.id, { thumb: '', title: 'Post on ' + net.name, credit: '', page: p.page, via: net.name, licence: '', noCredit: true });
+  it.thumb = ''; it.kind = 'post'; it.platform = p.platform; it.embed = p.embed; it.from = from; it.breed = ''; it.name = '';
+  it.feats.push('net:' + p.platform);
+  mark(it, 'post', 'Embedded post', [from === 'link' ? 'Someone sent you this post with a Doggregator link.' : from === 'editor' ? 'Chosen by the people who run this copy of Doggregator.' : 'You added this post yourself.',
+    'It is shown in ' + net.name + '\'s own frame. Doggregator cannot look inside that frame, so nothing was checked: neither that it is a real photo nor that it shows a dog.']);
+  return it;
+}
+
+let myPosts = store.get('myPosts', []);
+if (!Array.isArray(myPosts)) myPosts = [];
+myPosts = myPosts.filter(r => r && typeof r.url === 'string').slice(0, 500);
+let embedOk = store.get('embedOk', {});
+if (!embedOk || typeof embedOk !== 'object') embedOk = {};
+state.on.posts = ((store.get('settings', null) || {}).on || {}).posts !== false;
+
+SOURCES.posts = {
+  label: 'Added posts',
+  async load(round) {
+    if (round > 0) return { items: [], raw: 0 };
+    const out = [], had = new Set();
+    const take = (url, from) => { const p = parsePost(url); if (!p) return; const it = postItem(p, from); if (had.has(it.key)) return; had.add(it.key); out.push(it); };
+    for (const r of myPosts) take(r.url, 'you');
+    // posts.txt, next to this page: one post link per line, kept by whoever runs this copy.
+    if (/^https?:$/.test(location.protocol)) {
+      try {
+        const res = await fetch('posts.txt', { cache: 'no-cache', credentials: 'omit' });
+        if (res.ok && /text\/plain/i.test(res.headers.get('content-type') || '')) for (const line of (await res.text()).split(/\r?\n/).slice(0, 2000)) { const t = line.trim(); if (t && t[0] !== '#') take(t, 'editor'); }
+      } catch (e) { /* no list is fine */ }
+    }
+    return { items: out, raw: out.length };
+  }
+};
+
+/* Showing a post */
+let postFrame = null;                                     // the frame on the stage, to refit when the window changes size
+const fitPost = () => { if (!postFrame || !postFrame.isConnected) return; const s = postFrame.parentNode.clientWidth || 300; postFrame.style.transform = 'translate(-50%, -50%) scale(' + Math.min(s / postFrame.width, s / postFrame.height) + ')'; };
+addEventListener('resize', fitPost);
+function embedFrame(it) {
+  const f = document.createElement('iframe');
+  f.title = 'Post on ' + NETS[it.platform].name;
+  f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-presentation');   // it cannot steer this page anywhere
+  f.referrerPolicy = 'strict-origin-when-cross-origin';
+  f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+  f.width = it.embed.w; f.height = it.embed.h;
+  f.src = it.embed.url;
+  return f;
+}
+function drawPost(wrap, it) {
+  wrap.textContent = ''; postFrame = null;
+  const net = NETS[it.platform];
+  // A post that came in a link always asks first, whatever was allowed before.
+  if (!(it.allowed || (embedOk[it.platform] === true && it.from !== 'link'))) {
+    const ask = el('div', 'ask');
+    ask.append(el('p', 'ask-title', (it.from === 'link' ? 'Someone sent you a post on ' : 'A post on ') + net.name),
+      el('p', '', 'Showing it connects your device to ' + net.name + ', which then sees that you looked and may set cookies.'));
+    const once = el('button', 'chip', 'Show this post'); once.type = 'button';
+    once.addEventListener('click', () => { it.allowed = true; drawPost(wrap, it); });
+    const always = el('button', 'chip', 'Always show ' + net.name + ' posts'); always.type = 'button';
+    always.addEventListener('click', () => { embedOk[it.platform] = true; store.set('embedOk', embedOk); it.allowed = true; drawPost(wrap, it); });
+    ask.append(once, always); wrap.append(ask);
+    return;
+  }
+  postFrame = embedFrame(it); wrap.append(postFrame); fitPost();
+  const big = el('button', 'chip grow', 'Larger'); big.type = 'button';
+  big.addEventListener('click', () => { const body = $('post-view-body'); body.textContent = ''; const f = embedFrame(it); f.removeAttribute('width'); f.removeAttribute('height'); body.append(f); $('post-view').showModal(); });
+  wrap.append(big);
+}
+function paintPost(it) {
+  const frame = $('frame'), meta = $('meta');
+  const wrap = el('div', 'shot post'); frame.append(wrap);
+  drawPost(wrap, it);
+  const by = el('p', 'where', 'Post on ' + it.via + ' · ');
+  const a = el('a', '', 'Open on ' + it.via); a.href = it.page; a.target = '_blank'; a.rel = 'noopener noreferrer'; by.append(a);
+  const under = el('div', 'under');
+  const more = el('button', 'chip', 'More Information'); more.type = 'button'; more.id = 'more-info';
+  more.addEventListener('click', () => openFacts(it));
+  const send = el('button', 'chip', 'Share'); send.type = 'button'; send.id = 'share-now';
+  send.addEventListener('click', () => openShare(it));
+  under.append(more, send);
+  meta.append(by, under);
+}
+$('close-post-view').addEventListener('click', () => $('post-view').close());
+$('post-view').addEventListener('close', () => { $('post-view-body').textContent = ''; });            // stops a playing video
+
+/* Adding posts */
+const postsBox = $('posts');
+function addPost(raw, quiet) {
+  const p = parsePost(raw);
+  if (!p) return { ok: false, note: /vm\.tiktok\.com|vt\.tiktok\.com|fb\.watch|t\.co\//i.test(String(raw)) ? 'That is a short link. Open the post and copy its full link.' : 'That is not a post link Doggregator can show. It takes links to single posts on Instagram, Facebook, Threads, X, TikTok and YouTube.' };
+  const key = 'posts:' + p.platform + ':' + p.id;
+  if (!myPosts.some(r => r.key === key)) { myPosts.unshift({ key, url: p.page, at: Date.now() }); if (myPosts.length > 500) myPosts.length = 500; store.set('myPosts', myPosts); }
+  const it = state.items.find(x => x.key === key) || postItem(p, 'you');
+  it.allowed = it.allowed || false;
+  showFirst(it, 0).then(() => { if (state.current !== it && it.used !== undefined && state.ready.includes(it) && state.current) putOnStage(it); });
+  paintPanel();
+  return { ok: true, note: 'Added. It is on show now.', item: it };
+}
+function paintPosts() {
+  const list = $('post-list'); list.textContent = '';
+  if (!myPosts.length) list.append(el('p', 'hint', 'None yet.'));
+  for (const r of myPosts) {
+    const p = parsePost(r.url); if (!p) continue;
+    const row = el('div', 'post-row');
+    const a = el('a', '', NETS[p.platform].name + ' · ' + clip(r.url.replace(/^https:\/\/(www\.)?/, ''), 44)); a.href = r.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+    const show = el('button', 'link', 'Show'); show.type = 'button';
+    show.addEventListener('click', () => { addPost(r.url); postsBox.close(); scrollTo({ top: 0, behavior: 'smooth' }); });
+    const rm = el('button', 'link', 'Remove'); rm.type = 'button';
+    rm.addEventListener('click', () => { myPosts = myPosts.filter(x => x.key !== r.key); store.set('myPosts', myPosts); paintPosts(); paintPanel(); });
+    row.append(a, show, rm); list.append(row);
+  }
+  $('post-copy').hidden = !myPosts.length;
+  const ok = $('post-allowed'); ok.textContent = '';
+  for (const [id, net] of Object.entries(NETS)) {
+    const b = el('button', 'chip', net.name); b.type = 'button'; b.setAttribute('aria-pressed', String(embedOk[id] === true));
+    b.addEventListener('click', () => { if (embedOk[id] === true) delete embedOk[id]; else embedOk[id] = true; store.set('embedOk', embedOk); paintPosts(); });
+    ok.append(b);
+  }
+}
+function paintPostsBar() {
+  const b = $('open-posts'); b.textContent = '';
+  b.append(el('span', '', '＋ Add a post from Instagram, X, TikTok…'), el('span', 'count', myPosts.length ? String(myPosts.length) : ''));
+}
+$('open-posts').addEventListener('click', () => { $('post-note').textContent = ''; $('post-url').value = ''; paintPosts(); postsBox.showModal(); });
+$('close-posts').addEventListener('click', () => postsBox.close());
+$('post-form').addEventListener('submit', e => {
+  e.preventDefault();
+  const r = addPost($('post-url').value);
+  $('post-note').textContent = r.note;
+  if (r.ok) { $('post-url').value = ''; paintPosts(); paintPostsBar(); postsBox.close(); scrollTo({ top: 0, behavior: 'smooth' }); }
+});
+$('post-copy').addEventListener('click', () => Promise.resolve(copyText(myPosts.map(r => r.url).join('\n') + '\n')).then(ok => { $('post-note').textContent = ok ? 'Copied, one link per line. Put these lines in posts.txt next to the page to show them to everyone.' : 'Could not copy.'; }));
+
+// Posts arriving from outside: a Doggregator link ("#post=..."), or the phone's Share menu, which
+// opens the installed app with the shared link in the address.
+function postFromAddress() {
+  let got = null;
+  const m = /^#post=([^#]{10,600})$/.exec(location.hash);
+  if (m) { try { const p = parsePost(decodeURIComponent(m[1])); if (p) { got = postItem(p, 'link'); got.hello = 'Here is the post someone sent you.'; } } catch (e) {} }
+  const q = new URLSearchParams(location.search), shared = [q.get('url'), q.get('text'), q.get('title')].filter(Boolean).join(' ');
+  if (m || shared) { try { history.replaceState(null, '', location.pathname); } catch (e) {} }
+  if (got) return { item: got };
+  if (shared) return { added: addPost(shared) };
+  return null;
+}
+
 /* ---------- More Information ---------- */
 
 const factsBox = $('facts');
@@ -1797,9 +2344,11 @@ function openFacts(r) {
   const body = $('facts-body'); body.textContent = '';
   const dl = el('dl', 'facts');
   const row = (k, v, note) => { const dd = el('dd', '', v); if (note) dd.append(el('small', '', ' ' + note)); dl.append(el('dt', '', k), dd); };
-  row('Date of picture', r.date || 'Not known');
-  row('Breed', r.breed || 'Not stated', r.breed && r.breedFrom === 'caption' ? '(read from the caption)' : r.breed && r.breedFrom === 'link' ? '(as sent with the link)' : '');
+  if (r.daily) row('Dog of the day', dayLabel(r.daily, true));
+  if (r.kind !== 'post') row('Date of picture', r.date || 'Not known');
+  if (r.kind !== 'post') row('Breed', r.breed || 'Not stated', r.breed && r.breedFrom === 'caption' ? '(read from the caption)' : r.breed && r.breedFrom === 'link' ? '(as sent with the link)' : '');
   if (r.name) row('Name', r.name, r.breedFrom === 'link' ? '(as sent with the link)' : '(read from the caption)');
+  if (r.likes) row('Liked or shared by', Number(r.likes).toLocaleString('en') + (r.likes === 1 ? ' person' : ' people'));
   body.append(dl);
 
   body.append(el('h3', '', 'Where it comes from'));
@@ -1832,7 +2381,7 @@ factsBox.addEventListener('click', e => { if (e.target === factsBox) factsBox.cl
 const APP_URL = /^https?:$/.test(location.protocol) && !/^(localhost$|127\.|\[::1\]$)/.test(location.hostname) ? location.origin + location.pathname : '';
 // Only pictures stored at these addresses are opened from a link, so that a link cannot be made
 // to show some other picture, or lead to some other site, under Doggregator's name.
-const SHARE_HOSTS = ['upload.wikimedia.org', 'api.openverse.org', 'inaturalist-open-data.s3.amazonaws.com', 'static.inaturalist.org', 'images.dog.ceo', 'tile.loc.gov',
+const SHARE_HOSTS = ['upload.wikimedia.org', 'thumb.wikimedia.org', 'api.openverse.org', 'inaturalist-open-data.s3.amazonaws.com', 'static.inaturalist.org', 'images.dog.ceo', 'tile.loc.gov',
   'images.metmuseum.org', 'openaccess-cdn.clevelandart.org', 'api.finna.fi', 'staticflickr.com', 'cdn2.thedogapi.com', 'cdn.bsky.app'];
 const PAGE_HOSTS = ['commons.wikimedia.org', 'inaturalist.org', 'dog.ceo', 'loc.gov', 'metmuseum.org', 'clevelandart.org', 'finna.fi', 'flickr.com', 'thedogapi.com', 'bsky.app', 'openverse.org'];
 const hostOk = (u, list) => { try { const x = new URL(u); return x.protocol === 'https:' && list.some(h => x.hostname === h || x.hostname.endsWith('.' + h)); } catch (e) { return false; } };
@@ -1841,6 +2390,8 @@ const unb64u = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g
 const openLicence = r => /^(cc|public domain|pd\b)/i.test(r.licence || '');
 
 function linkFor(r) {
+  if (r.kind === 'post') return APP_URL ? { url: APP_URL + '#post=' + encodeURIComponent(r.page), inApp: true } : { url: r.page, inApp: false };
+  if (APP_URL && r.daily && validDay(r.daily)) return { url: APP_URL + '#day=' + r.daily, inApp: true };       // short, and the same dog for whoever opens it
   if (APP_URL && hostOk(r.thumb, SHARE_HOSTS)) {
     const pack = [1, r.thumb, clip(r.title, 60), clip(r.credit, 40), clip(r.via, 40), hostOk(r.page, PAGE_HOSTS) ? r.page : '', clip(r.licence, 30), clip(r.date || '', 60), r.breed || '', r.name || ''];
     return { url: APP_URL + '#dog=' + b64u(JSON.stringify(pack)), inApp: true };
@@ -1850,8 +2401,8 @@ function linkFor(r) {
 }
 function shareParts(r) {
   const link = linkFor(r);
-  const head = 'Look at ' + (r.name ? r.name : r.breed ? 'this ' + r.breed : 'this dog') + ' 🐶';
-  const credit = 'Photo: ' + [r.credit, r.via, openLicence(r) ? r.licence : ''].filter(Boolean).join(', ');
+  const head = r.daily ? (r.daily === today() ? 'Today\'s dog of the day 🐶' : 'Dog of the day, ' + dayLabel(r.daily) + ' 🐶') : 'Look at ' + (r.name ? r.name : r.breed ? 'this ' + r.breed : 'this dog') + ' 🐶';
+  const credit = r.kind === 'post' ? 'A post on ' + r.via : 'Photo: ' + [r.credit, r.via, openLicence(r) ? r.licence : ''].filter(Boolean).join(', ');
   const tail = !link.inApp && APP_URL ? '\nFound with Doggregator: ' + APP_URL : !APP_URL ? '\nFound with Doggregator' : '';
   return { head, url: link.url, credit, tail, text: head + '\n' + link.url + '\n' + credit + tail, rest: credit + tail };
 }
@@ -1868,7 +2419,7 @@ const sharing = { r: null, file: null, token: 0 };
 // phone only allows the share menu straight after a tap.
 function fetchPhoto(r) {
   const token = ++sharing.token; sharing.file = null;
-  if (!navigator.canShare || !openLicence(r)) return;
+  if (!navigator.canShare || !openLicence(r) || !r.thumb) return;
   fetch(r.thumb, { mode: 'cors', referrerPolicy: 'no-referrer', credentials: 'omit' })
     .then(res => res.ok ? res.blob() : null)
     .then(blob => {
@@ -1912,7 +2463,7 @@ function paintShare() {
 }
 function openShare(r) {
   sharing.r = r;
-  const pic = $('share-pic'); pic.referrerPolicy = 'no-referrer'; pic.alt = r.title || 'Dog'; pic.src = r.thumb;
+  const pic = $('share-pic'); pic.referrerPolicy = 'no-referrer'; pic.alt = r.title || 'Dog'; pic.hidden = !r.thumb; if (r.thumb) pic.src = r.thumb; else pic.removeAttribute('src');
   $('share-note').textContent = '';
   paintShare(); fetchPhoto(r);
   shareBox.showModal();
@@ -1939,7 +2490,7 @@ function sharedDog() {
     it.date = str(a[7], 60); it.breed = str(a[8], 40); it.name = /^[A-ZÀ-Þ][a-zà-ÿ'’-]{1,14}$/.test(a[9]) ? a[9] : '';
     if (it.breed || it.name) it.breedFrom = 'link';
     mark(it, 'weak', 'Sent to you', ['This picture reached you through a Doggregator link someone shared.', 'Its caption, credit, date, breed and name were written into the link and have not been checked again.']);
-    it.shared = true;
+    it.shared = true; it.pinned = true; it.hello = 'Here is the dog someone sent you.';
     return it;
   } catch (e) { return null; }
 }
@@ -1947,9 +2498,10 @@ function sharedDog() {
 /* ---------- Keeping the queue stocked ---------- */
 
 async function prepare(it) {
-  it.used = true; state.preparing++;
+  it.used = true; it.loading = true; state.preparing++;
   const token = state.token;
   try {
+    if (it.kind === 'post') { await null; if (!state.ready.includes(it)) state.ready.push(it); return; }       // a post in a network's own frame: nothing to load or measure here
     let img = await loadImage(it.thumb, true).catch(() => null);
     it.readable = !!img;
     if (!img) img = await loadImage(it.thumb, false).catch(() => null);   // hosts that forbid pixel reading still display fine
@@ -1957,13 +2509,16 @@ async function prepare(it) {
     it.img = img;
     await analyse(it);
     if (token !== state.token) return;
-    if (!it.shared && it.verdict === 'nodog' && Math.random() > keepChance()) { state.aside++; return; }
+    // A social post in which the finder sees no dog is always set aside; so is a post from a forum
+    // for anything cute unless a dog is found in it or named in its title.
+    if (!it.pinned && it.verdict === 'nodog' && (isSocial(it) || Math.random() > keepChance())) { state.aside++; return; }
+    if (!it.pinned && it.needsDog && it.verdict !== 'dog' && !it.saysDog) { state.aside++; return; }
     it.look64 = it.readable ? lookOf(img) : null;
-    if (!it.shared && it.look64 && looksSeen(it.look64)) { state.copies++; remember(it, false); return; }   // a copy of a picture already shown
+    if (!it.pinned && it.look64 && looksSeen(it.look64)) { state.copies++; remember(it, false); return; }   // a copy of a picture already shown
     if (it.look64 && poolHidesLook(it.look64)) { state.poolHidden++; remember(it, false); return; }   // a copy of a picture the pool removed
-    state.ready.push(it);
+    state.ready.push(it); starterSoon();
   } finally {
-    state.preparing--;
+    state.preparing--; it.loading = false;
     if (token === state.token) { if (!state.current && !state.leaving) showNext(); else { fill(); paintPanel(); } }
   }
 }
@@ -1977,7 +2532,7 @@ function fill(force) {
   // Candidates that resemble your dislikes and keep losing the draw are retired, so they stop
   // crowding the queue. This is what makes them rarer, instead of only later.
   if (drew) for (const it of pool) if (++it.passed > 12 && score(it) < -0.5) { it.used = true; state.passedOver++; }
-  if ((pool.filter(it => !it.used).length < 50 || force) && !state.busy && !state.stalled && active().length) {
+  if ((pool.filter(it => !it.used).length < 120 || force) && !state.busy && !state.stalled && active().length) {
     const wait = 1300 - (Date.now() - state.lastRound);
     if (wait <= 0) loadMore();
     else if (!state.timer) state.timer = setTimeout(() => { state.timer = 0; fill(); }, wait);
@@ -1988,8 +2543,12 @@ function fill(force) {
 // Each round asks six sources, not all fourteen. Sources not asked yet go first; after that,
 // sources whose pictures you like are asked more often.
 function pickSources(ids) {
-  const fresh = shuffle(ids.filter(id => !(id in state.calls))), rest = ids.filter(id => id in state.calls);
-  const out = fresh.slice(0, 6);
+  // The people's networks are asked every round. The other places go first to sources not asked
+  // yet, then to the sources whose pictures you like.
+  const first = ['bluesky', 'mastodon', 'lemmy'].filter(id => ids.includes(id));
+  const others = ids.filter(id => !first.includes(id));
+  const fresh = shuffle(others.filter(id => !(id in state.calls))), rest = others.filter(id => id in state.calls);
+  const out = first.concat(fresh).slice(0, 6);
   while (out.length < 6 && rest.length) {
     const weights = rest.map(id => Math.exp(clamp(lean('src:' + id), -1.5, 1.5)));
     let r = Math.random() * weights.reduce((a, b) => a + b, 0), i = 0;
@@ -2028,13 +2587,13 @@ async function loadMore() {
   if (token !== state.token) { fill(); return; }        // filters changed while this was in flight
 
   const fresh = [];
-  for (const r of results) for (const it of r.items) if (!state.seen.has(it.key) && !state.seen.has(it.thumb)) { state.seen.add(it.key); state.seen.add(it.thumb); fresh.push(it); }
+  for (const r of results) for (const it of r.items) if (!state.seen.has(it.key) && !(it.thumb && state.seen.has(it.thumb))) { state.seen.add(it.key); if (it.thumb) state.seen.add(it.thumb); fresh.push(it); }
   shuffle(fresh);
   state.items.push(...fresh);
   const useful = fresh.filter(wanted).length;
   state.dry = useful ? 0 : state.dry + 1;
   // Stop asking when nothing has ever answered, or when several rounds in a row bring nothing usable.
-  if ((results.every(r => r.failed) && !state.answered) || state.dry >= 5) state.stalled = true;
+  if ((results.every(r => r.failed) && !state.answered && active().every(id => state.calls[id])) || state.dry >= 5) state.stalled = true;
   paintPanel(); fill();
 }
 
@@ -2064,8 +2623,8 @@ function paintLiked() {
       if (spills(r.crop)) { const back = new Image(); back.className = 'backdrop'; back.alt = ''; back.loading = 'lazy'; back.decoding = 'async'; back.referrerPolicy = 'no-referrer'; back.setAttribute('aria-hidden', 'true'); back.src = r.thumb; shot.append(back); }
     } else { img.style.width = img.style.height = '100%'; img.style.objectFit = 'contain'; }
     img.addEventListener('error', () => { shot.remove(); frame.append(el('p', 'gone', 'This picture is no longer at its original address.')); }, { once: true });
-    img.src = r.thumb;
-    shot.append(img); frame.append(shot);
+    if (r.kind === 'post') frame.append(el('p', 'gone', 'A post on ' + r.via + '. Open the original to see it.'));
+    else { img.src = r.thumb; shot.append(img); frame.append(shot); }
     const meta = el('div', 'meta');
     meta.append(el('p', 'who', clip(r.title, 48)), el('p', 'where', [r.credit, r.via, r.licence].filter(Boolean).join(' · ')));
     const acts = el('div', 'acts');
@@ -2108,7 +2667,7 @@ setInterval(refreshPool, 10 * 60 * 1000);
 $('check-all').addEventListener('click', checkAll);
 $('yes').addEventListener('click', () => vote(true));
 addEventListener('keydown', e => {
-  if (sheet.open || viewer.open || shareBox.open || factsBox.open || e.altKey || e.ctrlKey || e.metaKey || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || '')) return;
+  if (sheet.open || viewer.open || shareBox.open || factsBox.open || postsBox.open || $('post-view').open || e.altKey || e.ctrlKey || e.metaKey || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || '')) return;
   if (e.key === 'ArrowLeft') { e.preventDefault(); vote(false); }
   if (e.key === 'ArrowRight') { e.preventDefault(); vote(true); }
 });
@@ -2178,17 +2737,20 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 }
 
 buildControls();
-paintPanel();
+paintPanel(); paintDaily(); paintPostsBar();
+const arrived = postFromAddress();
+if (arrived && arrived.item) showFirst(arrived.item, 3000);
+if (arrived && arrived.added) toast(arrived.added.note);
 const sent = sharedDog();
-if (sent) {
-  state.items.push(sent); state.hold = sent;
-  const letGo = () => { if (state.hold !== sent) return; state.hold = null; if (!state.current && !state.leaving) showNext(); };
-  setTimeout(letGo, 7000);                            // a slow or missing picture does not hold up the rest
-  prepare(sent).then(() => {
-    if (state.current === sent || state.ready.includes(sent)) toast('Here is the dog someone sent you.');
-    else { letGo(); toast('The dog someone sent you could not be shown.'); }
-  });
-}
+if (sent) showFirst(sent, 7000).then(ok => { if (!ok) toast('The dog someone sent you could not be shown.'); });
+const started = useStarter();
+const dayAsked = dayFromLink();
+// An empty stage waits a moment for the dog of the day: briefly when it is already known from the
+// last visit, longer when someone opened a link to it, and not at all when other pictures are
+// ready to show (it then comes as the next picture).
+if (dayAsked) showFirst(dailyDog(dayAsked), 5000).then(ok => { if (!ok) toast('That dog of the day could not be fetched.'); });
+if (dayAsked !== today() && store.get('dailySeen', '') !== today()) showFirst(dailyDog(today()), dayAsked || sent ? 0 : daily.picks[today()] ? 1500 : started ? 0 : 2000);
+setTimeout(dailyAhead, 6000);
 fill();
 startFinder();
 })();
