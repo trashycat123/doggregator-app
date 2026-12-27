@@ -246,6 +246,49 @@ dialog.small { width: min(560px, calc(100vw - 24px)); }
 .post-row a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .post-view-body { padding: 0; background: #0b0805; }
 .post-view-body iframe { display: block; width: 100%; height: min(78dvh, 760px); border: 0; background: #fff; }
+
+/* Short videos: the clip plays whole over its still picture */
+.shot .clip { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; opacity: 0; z-index: 1; }
+.shot .clip-back { opacity: 0; }
+.shot.playing .clip, .shot.playing .clip-back { opacity: 1; }
+.shot.playing { cursor: pointer; }
+.shot.playing img.main { visibility: hidden; }
+.clip-badge { position: absolute; left: 8px; bottom: 8px; z-index: 2; padding: 3px 9px; font-size: .8rem; line-height: 1.4; color: var(--ink); background: rgba(21, 15, 6, .78); border: 1px solid var(--gold-deep); border-radius: 2px; pointer-events: none; }
+
+/* One family of bars under the picture */
+.wrap > .chip, .ruler { margin: 0; }
+.chip.daily, .chip.heart, .chip.reports { width: 100%; min-height: 48px; padding: 10px 16px; border: 2px solid var(--grout); border-radius: 2px; font: 400 1.15rem/1.3 var(--display); letter-spacing: .01em; gap: 10px; }
+.chip.daily .count, .chip.heart .count, .chip.reports .count { margin-left: auto; font: 600 .95rem/1 var(--body); opacity: 1; font-variant-numeric: tabular-nums; }
+.chip.reports { background: var(--panel); color: var(--muted); box-shadow: inset 0 0 0 1px var(--gold-deep); }
+.chip.reports .count { color: var(--ink); }
+.chip.reports:hover { filter: none; color: var(--ink); box-shadow: inset 0 0 0 1px var(--gold-light); }
+/* The proof ruler: strict on the left, standard in the middle, loose on the right */
+.ruler { position: relative; background: var(--panel); border: 2px solid var(--grout); border-radius: 2px; box-shadow: inset 0 0 0 2px var(--gold); padding: 11px 20px 5px; }
+.ruler-ticks { display: block; height: 15px; border-bottom: 2px solid var(--gold);
+  background: linear-gradient(var(--gold-light), var(--gold-light)) left top / 2px 100% no-repeat, linear-gradient(var(--gold-light), var(--gold-light)) center top / 2px 100% no-repeat,
+    linear-gradient(var(--gold-light), var(--gold-light)) right top / 2px 100% no-repeat, repeating-linear-gradient(to right, var(--gold-deep) 0 1px, transparent 1px 5%) left bottom / 100% 55% no-repeat; }
+.ruler-mark { position: absolute; top: 5px; left: 21px; width: 0; height: 0; border-left: 7px solid transparent; border-right: 7px solid transparent; border-top: 11px solid #fff3c4; transform: translateX(-50%); transition: left .25s ease; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .7)); }
+.ruler[data-at="balanced"] .ruler-mark { left: 50%; }
+.ruler[data-at="loose"] .ruler-mark { left: calc(100% - 21px); }
+.ruler-stops { display: grid; grid-template-columns: 1fr 1fr 1fr; margin: 0 -8px; }
+.ruler .chip { background: none; border: 0; box-shadow: none; padding: 5px 8px; min-height: 34px; color: var(--muted); font: 400 1.02rem/1.2 var(--display); letter-spacing: .01em; justify-content: center; }
+.ruler .chip:first-child { justify-content: flex-start; }
+.ruler .chip:last-child { justify-content: flex-end; }
+.ruler .chip:hover { box-shadow: none; color: var(--ink); }
+.ruler .chip[aria-pressed="true"] { background: none; box-shadow: none; color: var(--gold-light); font-weight: 400; text-decoration: underline; text-decoration-color: var(--gold); text-underline-offset: 5px; text-decoration-thickness: 2px; }
+/* Everything else sits behind one small, quiet word */
+#panel { background: none; border: 0; box-shadow: none; margin-top: 4px; }
+#panel > summary { list-style: none; width: max-content; margin: 0 auto; padding: 4px 12px; border: 0; border-radius: 2px; background: rgba(21, 15, 6, .6); color: var(--muted); font: 400 .72rem/1.3 var(--body); letter-spacing: .1em; text-transform: uppercase; opacity: .75; }
+#panel > summary::-webkit-details-marker { display: none; }
+#panel > summary:hover, #panel[open] > summary { opacity: 1; color: var(--ink); }
+#panel[open] { background: var(--panel); border: 2px solid var(--grout); box-shadow: var(--set); }
+#panel[open] > summary { margin: 8px auto 0; border-bottom: 0; background: none; }
+#panel #info { background: none; border: 0; box-shadow: none; }
+#panel #info > summary { display: none; }
+@media (pointer: coarse) { #panel > summary { padding: 9px 14px; } }
+.foot { width: max-content; max-width: 100%; margin: 2px auto 0; padding: 3px 12px; border-radius: 2px; background: rgba(21, 15, 6, .6); text-align: center; font-size: .76rem; color: var(--muted); }
+.foot a { color: inherit; text-underline-offset: 3px; }
+.foot a:hover { color: var(--ink); }
 </style>
 </head>
 <body>
@@ -271,17 +314,21 @@ dialog.small { width: min(560px, calc(100vw - 24px)); }
   </main>
 
   <button class="chip daily" id="open-daily" type="button"></button>
+  <div class="ruler" id="ruler" title="How much proof a picture needs that it is a real photo">
+    <span class="ruler-ticks" aria-hidden="true"></span>
+    <span class="ruler-mark" aria-hidden="true"></span>
+    <div class="ruler-stops" id="levels" role="group" aria-label="Proof that a photo is real: strict, standard or loose"></div>
+  </div>
   <button class="chip heart" id="open-liked" type="button"></button>
   <button class="chip reports" id="open-notdog" type="button"></button>
   <button class="chip reports" id="open-posts" type="button"></button>
 
   <details class="panel" id="panel">
-    <summary>Filters, sources and counts</summary>
+    <summary>Information</summary>
     <div class="inner">
       <div>
-        <h3 id="lbl-level">Proof that a photo is real</h3>
-        <div class="row" role="group" aria-labelledby="lbl-level" id="levels"></div>
-        <p class="hint" id="level-hint"></p>
+        <h3>Proof that a photo is real</h3>
+        <p class="hint" id="level-hint" style="margin:0"></p>
       </div>
       <div>
         <h3 id="lbl-src">Sources</h3>
@@ -301,8 +348,6 @@ dialog.small { width: min(560px, calc(100vw - 24px)); }
         <p class="hint">Your liked list stays. Pictures you already voted on stay out of the queue.</p>
       </div>
     </div>
-  </details>
-
   <details class="panel" id="info">
     <summary>Information</summary>
     <div class="inner about">
@@ -330,8 +375,9 @@ dialog.small { width: min(560px, calc(100vw - 24px)); }
     <section>
       <h2>How it learns from you</h2>
       <p>Every vote is recorded against what is known about the picture: its tags, breed, photographer, where it came from, and whether it is a close-up or a wide shot. Pictures that share traits with your likes are drawn more often. Pictures that share traits with your dislikes are drawn less often. A disliked picture never comes back.</p>
-      <p>Instagram, Facebook, Threads, X, TikTok and YouTube do not let a page look for dog posts, so their posts come in by link. Press "Add a post" and paste the link of a public post: it is shown in that network's own frame. On an Android phone with the app installed, the Share menu of those apps can send a post straight to Doggregator. A frame appears only after you allow that network, because showing it connects your device to that network; nothing inside a frame can be checked. Whoever runs this copy can show posts to everyone by listing their links in a file called posts.txt next to the page.</p>
-      <p>Pictures that people post on Bluesky, Mastodon, Pixelfed, Lemmy and Misskey arrive with the number of people who liked or shared them. From 5 likes a post counts as "liked by people" and shows at the Balanced level, and the better a post is liked compared with others from the same network, the more often it comes up. Drawings, adverts, appeals for money and posts about lost or dead dogs are left out. Nothing proves that a social post is a real photo: it has only passed the check for AI labels. Choose Strict to see none of them.</p>
+      <p>Instagram, Facebook, Threads, X, TikTok and YouTube do not let a page look for dog posts, so their posts come in by link. Some arrive by themselves: when someone in a dog feed on Bluesky, Mastodon or Lemmy shares a link to such a post and at least 5 people like it, Doggregator picks the link up and shows the post. Press "Add a post" and paste the link of a public post: it is shown in that network's own frame. On an Android phone with the app installed, the Share menu of those apps can send a post straight to Doggregator. A frame appears only after you allow that network, because showing it connects your device to that network; nothing inside a frame can be checked. Whoever runs this copy can show posts to everyone by listing their links in a file called posts.txt next to the page.</p>
+      <p>Short videos from Mastodon, Pixelfed, Lemmy and Bluesky play in the same square, muted until you tap. Only the still preview of a video can be checked for a dog. Switch them off with the Videos button under Filters to save mobile data.</p>
+      <p>Pictures that people post on Bluesky, Mastodon, Pixelfed, Lemmy and Misskey arrive with the number of people who liked or shared them. From 5 likes a post counts as "liked by people" and shows at the Standard level, and the better a post is liked compared with others from the same network, the more often it comes up. Drawings, adverts, appeals for money and posts about lost or dead dogs are left out. Nothing proves that a social post is a real photo: it has only passed the check for AI labels. Choose Strict to see none of them.</p>
       <p>The dog of the day is one picture that is the same for everyone. It is chosen by date from the photographs of dogs that the Wikimedia Commons community has rated as Quality images, and the day changes at midnight UTC. It comes first on your first visit of the day, and the Dog of the day button brings it back.</p>
       <p>To start quickly, the page writes down the next few pictures in its queue and puts them straight back on your next visit, before any source has answered.</p>
       <p>Share sends a short message with a link and the photo credit to WhatsApp, Telegram, Signal, email or any other app. When this page is on the web, the link opens that dog in Doggregator for pictures kept in the fixed archives, and the original page for everything else. Nothing is uploaded: the link itself carries the picture's address and caption.</p>
@@ -344,7 +390,7 @@ dialog.small { width: min(560px, calc(100vw - 24px)); }
       <p>No software can look at a picture and prove a camera took it. AI detectors guess, and they are wrong often enough to matter. This page checks each picture's history: when it first appeared, and what data came with it.</p>
       <ul>
         <li data-tier="strong"><b>On record before 2022</b>Lifelike AI image generators reached the public during 2022. A photo an archive already held before then cannot have come from one.</li>
-        <li data-tier="medium"><b>Camera or field evidence</b>Newer photos pass at Balanced when the file names the camera that took it, or when someone logged it as a sighting with a date and place. This can be faked, so it counts as support.</li>
+        <li data-tier="medium"><b>Camera or field evidence</b>Newer photos pass at Standard when the file names the camera that took it, or when someone logged it as a sighting with a date and place. This can be faked, so it counts as support.</li>
         <li data-tier="weak"><b>No AI label</b>Newer photos with no label and no further evidence. These only appear at Loose.</li>
         <li data-tier="ai"><b>Labelled as AI</b>Anything tagged, categorised or described as AI-made is dropped at every level.</li>
       </ul>
@@ -364,6 +410,9 @@ dialog.small { width: min(560px, calc(100vw - 24px)); }
     </section>
     </div>
   </details>
+  </details>
+  <footer class="foot">&copy; Doggregator App &middot; <a href="https://x.com/DoggregatorApp" target="_blank" rel="noopener noreferrer">@DoggregatorApp on X</a></footer>
+
 </div>
 
 <dialog id="liked" aria-labelledby="liked-title">
@@ -446,7 +495,7 @@ const QUERIES = ['happy dog', 'puppy', 'funny dog', 'dog portrait', 'dog cuddle'
 
 const LEVELS = {
   strict:   { label: 'Strict',   min: 3, hint: 'Only photos on record before 2022, before lifelike AI images existed.' },
-  balanced: { label: 'Balanced', min: 1.5, hint: 'Adds newer photos that carry camera data or were logged as a sighting, and social posts that at least 5 people liked and that carry no AI label.' },
+  balanced: { label: 'Standard', min: 1.5, hint: 'Adds newer photos that carry camera data or were logged as a sighting, and social posts that at least 5 people liked and that carry no AI label.' },
   loose:    { label: 'Loose',    min: 1, hint: 'Adds everything else that carries no AI label, including social posts nobody has liked yet. Nothing proves these are real.' }
 };
 
@@ -1174,7 +1223,7 @@ const saveSettings = () => store.set('settings', { level: state.level, on: state
 
 const passes = it => RANK[it.tier] >= LEVELS[state.level].min;
 const active = () => Object.keys(SOURCES).filter(id => state.on[id] && !state.done[id]);
-const wanted = it => it.pinned ? !it.broken && !poolHides(it) : state.on[it.src] && passes(it) && !it.broken && !rated.has(it.key) && !wasShown(it) && !poolHides(it);
+const wanted = it => it.pinned ? !it.broken && !poolHides(it) : state.on[it.src] && passes(it) && !it.broken && !rated.has(it.key) && !wasShown(it) && !poolHides(it) && (!it.video || state.videos);
 const candidates = () => state.items.filter(it => !it.used && wanted(it));
 
 /* ---------- Controls ---------- */
@@ -1195,6 +1244,7 @@ function buildControls() {
 
 function paintPanel() {
   document.querySelectorAll('[data-level]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.level === state.level)));
+  $('ruler').dataset.at = state.level;
   $('level-hint').textContent = LEVELS[state.level].hint;
   document.querySelectorAll('[data-source]').forEach(b => {
     const id = b.dataset.source, st = state.status[id] || {};
@@ -1241,6 +1291,7 @@ function paintStage() {
   if (state.leaving) return;
   if (frame._shown === (it || waitText())) return;      // nothing changed
   frame._shown = it || waitText();
+  stopClip();
   frame.textContent = ''; meta.textContent = '';
   $('card').classList.remove('out-left', 'out-right');
 
@@ -1260,6 +1311,7 @@ function paintStage() {
   shot.addEventListener('click', () => openViewer(it.thumb, it.title));
   if (spills(it.crop)) shot.append(backdropOf(it.img));
   shot.append(it.img); frame.append(shot);
+  if (it.video && state.videos) playClip(shot, it);
 
   // Under the picture there is one credit line and two buttons, always the same size, so the frame
   // and the buttons never shift between pictures. Everything else is behind "More Information".
@@ -1310,7 +1362,7 @@ function vote(up) {
   rated.add(it.key);
   if (up) {
     liked = liked.filter(r => r.key !== it.key);
-    liked.unshift({ key: it.key, thumb: it.thumb, title: it.title, credit: it.credit, via: it.via, licence: it.licence, licenceUrl: it.licenceUrl, page: it.page, tier: it.tier, short: it.short, crop: it.crop, at: Date.now(), date: it.date, breed: it.breed, breedFrom: it.breedFrom, name: it.name, evidence: it.evidence, daily: it.daily, likes: it.likes, kind: it.kind, platform: it.platform });
+    liked.unshift({ key: it.key, thumb: it.thumb, title: it.title, credit: it.credit, via: it.via, licence: it.licence, licenceUrl: it.licenceUrl, page: it.page, tier: it.tier, short: it.short, crop: it.crop, at: Date.now(), date: it.date, breed: it.breed, breedFrom: it.breedFrom, name: it.name, evidence: it.evidence, daily: it.daily, likes: it.likes, kind: it.kind, platform: it.platform, video: it.video });
     if (liked.length > 1500) liked.length = 1500;
     store.set('liked', liked);
   } else {
@@ -1696,6 +1748,7 @@ function socialItem(src, id, f) {
     licence: 'Rights stay with the poster', licenceUrl: '' });
   const posted = f.posted, likes = Math.max(0, Math.round(Number(f.likes) || 0));
   it.likes = likes;
+  if (f.video && (safeUrl(f.video.url) || safeUrl(f.video.hls))) it.video = { url: safeUrl(f.video.url), hls: safeUrl(f.video.hls), seconds: Math.round(Number(f.video.seconds) || 0) };
   it.needsDog = !!f.needsDog;                             // from a forum for anything cute: only kept if a dog is found or named
   it.saysDog = SAYS_DOG.test(f.text || '') || !!breedIn(f.text);
   if (posted) it.date = 'Posted ' + day(posted) + '. Date taken not stated.';
@@ -1707,6 +1760,21 @@ function socialItem(src, id, f) {
   else if (likes >= LIKED_ENOUGH) mark(it, 'liked', 'Liked by ' + compact(likes), ['Posted ' + (posted ? month(posted) : 'recently') + ' on ' + f.via + '.', count,
     'No AI hashtags or wording. Social posts carry no camera data, so nothing proves this is a real photo.']);
   else mark(it, 'weak', 'No AI label', ['Posted ' + (posted ? month(posted) : 'recently') + ' on ' + f.via + '. Social posts carry no camera data.', likes ? count : 'Nobody has liked it yet.', 'No AI hashtags or wording. Nothing older confirms it.']);
+  return it;
+}
+
+/* People on the open networks also share links to dog posts on X, Facebook, Instagram, Threads,
+   TikTok and YouTube. The page cannot search those networks, but it can pick up such a link when
+   it passes by in a dog feed, and show that post in the network's own frame. This is the only way
+   posts from the closed networks arrive without anyone adding them by hand. */
+function foundPost(link, f) {
+  const p = link ? parsePost(link) : null;
+  const likes = Math.max(0, Math.round(Number(f.likes) || 0));
+  if (!p || likes < LIKED_ENOUGH || notWanted(f.text, f.tags) || aiReason(f.text, f.tags)) return null;
+  if (f.needsDog && !(SAYS_DOG.test(f.text || '') || breedIn(f.text))) return null;
+  const it = postItem(p, 'found');
+  it.likes = likes;
+  it.evidence = ['Found in a dog feed on ' + f.via + ', where ' + (f.credit || 'someone') + ' shared the link and ' + likes + ' people liked it.', it.evidence[1]];
   return it;
 }
 
@@ -1753,8 +1821,12 @@ SOURCES.bluesky.load = async function (round) {
     if ((p.labels || []).length || (author.labels || []).length || rec.reply || !author.handle) continue;
     const pic = p.embed && Array.isArray(p.embed.images) && p.embed.images[0];
     const tagList = (rec.facets || []).flatMap(f => (f.features || []).map(x => x.tag)).filter(Boolean);
+    const linked = foundPost(p.embed && p.embed.external && p.embed.external.uri, { text: rec.text || '', tags: tagList, likes: (p.likeCount || 0) + (p.repostCount || 0), via: 'Bluesky', credit: '@' + author.handle });
+    if (linked) { items.push(linked); continue; }
+    const film = p.embed && /app\.bsky\.embed\.video/.test(p.embed.$type || '') && p.embed.playlist && p.embed.thumbnail ? p.embed : null;
     const it = socialItem('bluesky', p.uri, {
-      thumb: pic && (safeUrl(pic.thumb) || safeUrl(pic.fullsize)), title: (pic && pic.alt) || rec.text, credit: '@' + author.handle, via: 'Bluesky', tags: tagList,
+      video: film ? { hls: film.playlist } : null,
+      thumb: film ? safeUrl(film.thumbnail) : pic && (safeUrl(pic.thumb) || safeUrl(pic.fullsize)), title: (pic && pic.alt) || (film && film.alt) || rec.text, credit: '@' + author.handle, via: 'Bluesky', tags: tagList,
       page: 'https://bsky.app/profile/' + encodeURIComponent(author.handle) + '/post/' + encodeURIComponent(String(p.uri || '').split('/').pop()),
       text: [rec.text || '', (pic && pic.alt) || ''].join(' '), posted: Date.parse(rec.createdAt), likes: (p.likeCount || 0) + (p.repostCount || 0)
     });
@@ -1790,6 +1862,19 @@ SOURCES.mastodon.load = async function (round) {
     // Leave out sensitive posts, posts behind a warning, bots, and people who asked not to be found or indexed.
     if (s.sensitive || s.spoiler_text || acct.bot || acct.noindex === true || acct.discoverable === false || (s.visibility && s.visibility !== 'public')) continue;
     const m = (s.media_attachments || []).find(a => a && a.type === 'image');
+    const linked = foundPost(s.card && s.card.url, { text: strip(s.content), tags: (s.tags || []).map(t => t && t.name).filter(Boolean), likes: (s.favourites_count || 0) + (s.reblogs_count || 0), via: 'Mastodon', credit: acct.acct ? '@' + acct.acct : '' });
+    if (linked) { items.push(linked); continue; }
+    // A post without a picture may carry a short video or a silent loop: at most two minutes.
+    const v = m ? null : (s.media_attachments || []).find(a => a && (a.type === 'video' || a.type === 'gifv') && a.preview_url && (((a.meta || {}).original || {}).duration || 0) <= 120);
+    if (v) {
+      const clipItem = socialItem('mastodon', s.uri || s.url || s.id, {
+        video: { url: v.url, seconds: ((v.meta || {}).original || {}).duration }, thumb: safeUrl(v.preview_url), title: v.description || strip(s.content), credit: acct.acct ? '@' + acct.acct : '',
+        via: /pixelfed/i.test(String(s.uri || '')) ? 'Pixelfed' : 'Mastodon', page: safeUrl(s.url), tags: (s.tags || []).map(t => t && t.name).filter(Boolean),
+        text: [strip(s.content), v.description || ''].join(' '), posted: Date.parse(s.created_at), likes: (s.favourites_count || 0) + (s.reblogs_count || 0)
+      });
+      if (clipItem) items.push(clipItem);
+      continue;
+    }
     if (!m) continue;
     // The preview is only about 400 dots wide; the original is used when it is not huge.
     const wide = ((m.meta || {}).original || {}).width || 0;
@@ -1834,7 +1919,17 @@ SOURCES.lemmy.load = async function (round) {
   for (const r of rows) {
     const p = r.post || {}, who = r.creator || {};
     const isImage = /^image\//.test(p.url_content_type || '') || /\.(jpe?g|png|webp)(\?|$)/i.test(p.url || '');
-    if (!isImage || p.nsfw || (r.community || {}).nsfw || who.bot_account || who.banned || p.removed || p.deleted) continue;
+    if (p.nsfw || (r.community || {}).nsfw || who.bot_account || who.banned || p.removed || p.deleted) continue;
+    const linked = isImage ? null : foundPost(p.url, { text: [p.name || '', p.body || ''].join(' '), tags: [], likes: (r.counts || {}).score || 0, via: 'Lemmy', credit: who.name ? '@' + who.name : '', needsDog: forum.needsDog });
+    if (linked) { items.push(linked); continue; }
+    const film = !isImage && safeUrl(p.thumbnail_url) && (/^video\//.test(p.url_content_type || '') ? p.url : /\.(mp4|webm)(\?|$)/i.test(p.embed_video_url || '') ? p.embed_video_url : '');
+    if (film) {
+      const clipItem = socialItem('lemmy', p.ap_id || p.id, { video: { url: film }, thumb: safeUrl(p.thumbnail_url), title: p.name, credit: who.name ? '@' + who.name : '', via: 'Lemmy', page: safeUrl(p.ap_id), tags: [forum.title], words: p.name,
+        text: [p.name || '', p.body || ''].join(' '), posted: Date.parse(p.published), likes: (r.counts || {}).score || 0, needsDog: forum.needsDog });
+      if (clipItem) items.push(clipItem);
+      continue;
+    }
+    if (!isImage) continue;
     const it = socialItem('lemmy', p.ap_id || p.id, {
       thumb: safeUrl(p.url), title: p.name, credit: who.name ? '@' + who.name : '', via: 'Lemmy', page: safeUrl(p.ap_id), tags: [forum.title], words: p.name,
       text: [p.name || '', p.body || '', p.alt_text || ''].join(' '), posted: Date.parse(p.published), likes: (r.counts || {}).score || 0, needsDog: forum.needsDog
@@ -1871,6 +1966,44 @@ SOURCES.misskey.load = async function (round) {
   return { items, raw: rows.length || 1 };
 };
 
+
+/* ---------- Short videos ----------
+   A video post is handled like a picture until it is on show: its still preview is what the dog
+   finder looks at and what is remembered against repeats. On the stage the clip then plays over
+   the still, whole and muted, in the same fixed square. A tap turns the sound on or off. Only the
+   clip on show is ever loaded. */
+state.videos = store.get('videos', true) !== false;
+let clipNow = null;                                       // { video, hls } for the clip on the stage
+function stopClip() {
+  if (!clipNow) return;
+  try { clipNow.video.pause(); if (clipNow.hls) clipNow.hls.destroy(); clipNow.video.removeAttribute('src'); clipNow.video.load(); } catch (e) {}
+  clipNow = null;
+}
+function playClip(shot, it) {
+  const video = document.createElement('video');
+  video.className = 'clip'; video.muted = true; video.loop = true; video.playsInline = true; video.autoplay = true; video.preload = 'metadata';
+  video.setAttribute('playsinline', ''); video.setAttribute('muted', ''); video.disablePictureInPicture = true;
+  const badge = el('span', 'clip-badge', 'Video'); badge.setAttribute('aria-hidden', 'true');
+  const back = backdropOf(it.img); back.classList.add('clip-back');
+  const here = clipNow = { video, hls: null };
+  const fail = () => { if (clipNow === here) stopClip(); video.remove(); back.remove(); badge.textContent = 'Video could not be played'; shot.title = 'Show the whole picture'; };
+  video.addEventListener('playing', () => { shot.classList.add('playing'); badge.textContent = video.muted ? 'Tap for sound' : 'Sound on'; shot.title = 'Tap for sound'; }, { once: true });
+  video.addEventListener('error', fail);
+  // While the clip plays, a tap switches the sound; it does not open the still picture.
+  shot.addEventListener('click', e => { if (!shot.classList.contains('playing') || !video.isConnected) return; e.stopImmediatePropagation(); video.muted = !video.muted; badge.textContent = video.muted ? 'Tap for sound' : 'Sound on'; if (video.paused) video.play().catch(() => {}); }, true);
+  shot.append(back, video, badge);
+  if (it.video.url) video.src = it.video.url;
+  else if (video.canPlayType('application/vnd.apple.mpegurl')) video.src = it.video.hls;       // phones and Safari play this kind of stream themselves
+  else loadScript('https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js').then(() => {
+    if (clipNow !== here) return;
+    if (!window.Hls || !window.Hls.isSupported()) return fail();
+    const hls = here.hls = new window.Hls({ maxBufferLength: 10 });
+    hls.on(window.Hls.Events.ERROR, (_, data) => { if (data && data.fatal) fail(); });
+    hls.loadSource(it.video.hls); hls.attachMedia(video);
+  }, fail);
+  const go = video.play(); if (go && go.catch) go.catch(() => {});
+}
+document.addEventListener('visibilitychange', () => { if (clipNow) { if (document.visibilityState === 'hidden') clipNow.video.pause(); else clipNow.video.play().catch(() => {}); } });
 /* ---------- Pictures that go first ----------
    A dog that arrived in a link and the dog of the day are shown before anything else. They are
    "pinned": the filters, the no-repeat memory and the dog finder's doubts do not hold them back. */
@@ -1913,6 +2046,7 @@ function freeze(it, prepared) {
   const r = { evidence: it.evidence, feats: it.feats };
   for (const k of KEPT) r[k] = it[k];
   if (it.likes) r.likes = it.likes;
+  if (it.video) r.video = it.video;
   if (it.needsDog) r.needsDog = true;
   if (it.saysDog) r.saysDog = true;
   if (prepared && it.crop) { r.crop = it.crop; r.verdict = it.verdict; r.look = it.look; }
@@ -1932,6 +2066,7 @@ function revive(r) {
     tier: r.tier, short: text(r.short, 40), evidence: list(r.evidence, 6), feats: list(r.feats, 40), look: verdict === 'unknown' ? [] : list(r.look, 4),
     date: text(r.date, 80), breed: text(r.breed, 40), breedFrom: text(r.breedFrom, 10), name: text(r.name, 20),
     likes: Number.isFinite(r.likes) && r.likes > 0 ? Math.round(r.likes) : 0, needsDog: r.needsDog === true, saysDog: r.saysDog === true,
+    video: r.video && (safeUrl(r.video.url) || safeUrl(r.video.hls)) ? { url: safeUrl(r.video.url), hls: safeUrl(r.video.hls), seconds: Math.round(Number(r.video.seconds) || 0) } : undefined,
     used: false, passed: 0, broken: false, img: null, crop: verdict === 'unknown' ? null : { x: c.x, y: c.y, s: c.s, w: c.w, h: c.h, v: 2 }, verdict
   };
 }
@@ -2195,7 +2330,7 @@ function postItem(p, from) {
   const it = base_item('posts', p.platform + ':' + p.id, { thumb: '', title: 'Post on ' + net.name, credit: '', page: p.page, via: net.name, licence: '', noCredit: true });
   it.thumb = ''; it.kind = 'post'; it.platform = p.platform; it.embed = p.embed; it.from = from; it.breed = ''; it.name = '';
   it.feats.push('net:' + p.platform);
-  mark(it, 'post', 'Embedded post', [from === 'link' ? 'Someone sent you this post with a Doggregator link.' : from === 'editor' ? 'Chosen by the people who run this copy of Doggregator.' : 'You added this post yourself.',
+  mark(it, 'post', 'Embedded post', [from === 'link' ? 'Someone sent you this post with a Doggregator link.' : from === 'editor' ? 'Chosen by the people who run this copy of Doggregator.' : from === 'found' ? 'Found in a dog feed on an open network.' : 'You added this post yourself.',
     'It is shown in ' + net.name + '\'s own frame. Doggregator cannot look inside that frame, so nothing was checked: neither that it is a real photo nor that it shows a dog.']);
   return it;
 }
@@ -2312,7 +2447,8 @@ function paintPosts() {
 }
 function paintPostsBar() {
   const b = $('open-posts'); b.textContent = '';
-  b.append(el('span', '', '＋ Add a post from Instagram, X, TikTok…'), el('span', 'count', myPosts.length ? String(myPosts.length) : ''));
+  b.title = 'Add a post from Instagram, Facebook, Threads, X, TikTok or YouTube';
+  b.append(el('span', '', '＋ Add a post'), el('span', 'count', myPosts.length ? String(myPosts.length) : ''));
 }
 $('open-posts').addEventListener('click', () => { $('post-note').textContent = ''; $('post-url').value = ''; paintPosts(); postsBox.showModal(); });
 $('close-posts').addEventListener('click', () => postsBox.close());
@@ -2348,6 +2484,7 @@ function openFacts(r) {
   if (r.kind !== 'post') row('Date of picture', r.date || 'Not known');
   if (r.kind !== 'post') row('Breed', r.breed || 'Not stated', r.breed && r.breedFrom === 'caption' ? '(read from the caption)' : r.breed && r.breedFrom === 'link' ? '(as sent with the link)' : '');
   if (r.name) row('Name', r.name, r.breedFrom === 'link' ? '(as sent with the link)' : '(read from the caption)');
+  if (r.video) row('Video', r.video.seconds ? Math.floor(r.video.seconds / 60) + ':' + String(r.video.seconds % 60).padStart(2, '0') + ' long' : 'Short clip');
   if (r.likes) row('Liked or shared by', Number(r.likes).toLocaleString('en') + (r.likes === 1 ? ' person' : ' people'));
   body.append(dl);
 
@@ -2403,7 +2540,7 @@ function shareParts(r) {
   const link = linkFor(r);
   const head = r.daily ? (r.daily === today() ? 'Today\'s dog of the day 🐶' : 'Dog of the day, ' + dayLabel(r.daily) + ' 🐶') : 'Look at ' + (r.name ? r.name : r.breed ? 'this ' + r.breed : 'this dog') + ' 🐶';
   const credit = r.kind === 'post' ? 'A post on ' + r.via : 'Photo: ' + [r.credit, r.via, openLicence(r) ? r.licence : ''].filter(Boolean).join(', ');
-  const tail = !link.inApp && APP_URL ? '\nFound with Doggregator: ' + APP_URL : !APP_URL ? '\nFound with Doggregator' : '';
+  const tail = !link.inApp && APP_URL ? '\nFound with Doggregator: ' + APP_URL : !APP_URL ? '\nFound with Doggregator (x.com/DoggregatorApp)' : '';
   return { head, url: link.url, credit, tail, text: head + '\n' + link.url + '\n' + credit + tail, rest: credit + tail };
 }
 
@@ -2660,6 +2797,7 @@ viewer.addEventListener('click', () => viewer.close());     // a click anywhere 
 $('no').addEventListener('click', report);
 $('open-notdog').addEventListener('click', () => { paintReports(); sheet.showModal(); refreshPool(); });
 $('info').addEventListener('toggle', () => { if ($('info').open) { paintSources(); paintPool(); } });
+$('panel').addEventListener('toggle', () => { $('info').open = $('panel').open; });        // one fold now holds everything
 $('pool-on').addEventListener('click', () => { const problem = connectPool($('pool-url').value, $('pool-key').value); $('pool-note').textContent = problem || 'Saved on this device. Connecting…'; paintPool(); });
 $('pool-off').addEventListener('click', () => { store.set('pool', { url: '', key: '' }); setPool(null); $('pool-note').textContent = 'Disconnected on this device.'; paintPool(); paintPanel(); });
 refreshPool().then(sendWaitingReports);
@@ -2737,6 +2875,12 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 }
 
 buildControls();
+{
+  const chip = el('button', 'chip', 'Videos'); chip.type = 'button'; chip.id = 'videos-chip'; chip.title = 'Short videos from the open networks';
+  chip.setAttribute('aria-pressed', String(state.videos));
+  chip.addEventListener('click', () => { state.videos = !state.videos; store.set('videos', state.videos); chip.setAttribute('aria-pressed', String(state.videos)); if (!state.videos) stopClip(); refilter(); });
+  $('sources').append(chip);
+}
 paintPanel(); paintDaily(); paintPostsBar();
 const arrived = postFromAddress();
 if (arrived && arrived.item) showFirst(arrived.item, 3000);
