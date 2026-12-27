@@ -19,3 +19,11 @@ Good to know
   - Likes and votes are stored on the device, per web address. They do not carry over from
     the file you opened on your computer, and they are not shared between devices.
   - This is an installable web app. It is not an App Store or Play Store download.
+
+SHARING
+-------
+Every picture has a Share button (under the picture and in the Liked dogs list):
+WhatsApp, Telegram, Signal, Email, Copy, and on phones "Other apps".
+Once this folder is on the web, shared links open that very dog in Doggregator
+for the person who receives them. Opened as a file on a computer, the link goes
+to the picture's original page instead.
